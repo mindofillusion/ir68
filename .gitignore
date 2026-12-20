@@ -1,0 +1,12 @@
+build/
+target/
+__pycache__/
+*.py[cod]
+.venv/
+*.neo
+*.rom
+*.bin
+*.zip
+*.exe
+*.dll
+.env

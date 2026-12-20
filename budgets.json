@@ -1,0 +1,10 @@
+{
+  "visible": {"cycles": 1816, "callback": 40},
+  "dial_art": {"cycles": 48},
+  "dial_y": {"cycles": 60},
+  "reserve_window": {"cycles": 58},
+  "congested_window": {"cycles": 58},
+  "hold_window": {"cycles": 58},
+  "list_window": {"cycles": 58},
+  "dial_window": {"cycles": 58}
+}
