@@ -1,0 +1,9 @@
+[package]
+name = "ir68_fps"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[lib]
+path = "../../../ir68_fps/lib.rs"
+[dependencies]
+ir68_3d = {path = "../../../ir68_3d"}

@@ -1,0 +1,24 @@
+    org 0
+    move.l d2,-(sp)
+    move.w 10(sp),d0
+    muls.w 18(sp),d0
+    lsl.l #4,d0
+    swap d0
+    move.w 14(sp),d1
+    muls.w 22(sp),d1
+    lsl.l #4,d1
+    swap d1
+    add.w d1,d0
+    swap d0
+    move.w 10(sp),d1
+    muls.w 22(sp),d1
+    lsl.l #4,d1
+    swap d1
+    move.w 14(sp),d2
+    muls.w 18(sp),d2
+    lsl.l #4,d2
+    swap d2
+    sub.w d2,d1
+    move.w d1,d0
+    move.l (sp)+,d2
+    rts
