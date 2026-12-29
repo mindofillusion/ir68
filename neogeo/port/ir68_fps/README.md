@@ -6,6 +6,30 @@ Ce module Rust `no_std` partage les produits entiers et la projection groupée d
 
 `ir68_fps` réexporte `DepthRange`, `Placement`, `WorldPoint` et `WorldView`. L’[exemple de projection](../ir68_3d/README.md#choisir-une-grille-et-projeter-un-objet) s’applique donc avec `use ir68_fps::{DepthRange, WorldPoint, WorldView};`. Après projection, comparer la profondeur de l’objet à celle de chaque colonne du mur. Pour des passages disjoints, `ir68_portal::coverage::visible_runs` fournit des intervalles dont la borne de droite est exclue.
 
+## Vérifier les spécialisations sur SER5
+
+Dans une copie temporaire sur le SSD de SER5, sous le verrou commun, préparer le [kit de rendu](../ir68_codegen/rendu68.md) et le cœur MC68000 de Geolith pour `verify68.py`. Le pilote produit deux objets. Les tests de sélection demandent **`project.rust.o`**, après protection et réassemblage, avant remplacement des noyaux. L’objet brut de rustc peut avoir des empreintes différentes. L’objet final `project.o` contient déjà les spécialisations.
+
+```bash
+set -euo pipefail
+source env.sh
+source port/build.sh
+bash tools/compile_scene.sh
+d=$(mktemp -d "$PWD/build/fps.XXXXXXXX")
+echo '#![no_std]' > "$d/fps.rs"
+for name in basis strip ground indexed; do
+    printf '#[path="%s/port/ir68_fps/%s.rs"] pub mod %s;\n' "$PWD" "$name" "$name" >> "$d/fps.rs"
+done
+python3 -B port/ir68_codegen/compiler.py --out "$d/project.o" -- rustc "${common[@]:2}" \
+    -L "dependency=$PWD/build/scene" --extern "ir68_3d=$PWD/build/scene/libir68_3d.rlib" \
+    --extern "ir68_fps=$PWD/build/scene/libir68_fps.rlib" "$d/fps.rs"
+for name in fps68 ground68 wall68; do
+    python3 -B "port/ir68_codegen/test_$name.py" "$d/project.rust.o" -v
+done
+```
+
+Le profil consolidé sélectionne quatre fonctions. Le contrôle couvre six tests de rotation et de grille, trois tests de plans et neuf tests de murs, y compris les refus de variantes inconnues. Vérifier aussi l’absence de tests ignorés lorsque le kit change.
+
 ## Représentation
 
 Une case vaut 256 unités. L'origine se situe au sud-ouest. L'angle sur un tour vaut 256, avec l'est à 0 et le nord à 64. `Map` contient 64 × 64 enregistrements de huit octets, rangés par lignes. Les octets 0 à 3 décrivent les faces sortantes nord, est, sud et ouest. L'octet 4 est libre pour l'application. Les octets 5, 6 (cinq bits de poids faible) et 7 signalent un objet à examiner. La convention de faces de cette première version reprend le format de la carte importée. Les codes masqués par 62 qui laissent passer sont 0, 32, 38 et 54. Le bit 0 inverse la texture. Une ouverture à sens unique est possible. Mettre à jour les deux côtés pour une porte symétrique.
