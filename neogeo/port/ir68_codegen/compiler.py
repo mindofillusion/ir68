@@ -76,6 +76,7 @@ def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='g
             source_asm,word_sites=word_shift(source_asm,text)
             source_asm,logical_sites=logical(source_asm,text)
             word_sites.extend(logical_sites)
+            if word_sites:print("IR68 i16",word_sites)
         from bool68 import scaled_selects
         from returns68 import aggregate_returns
         from truth68 import numeric_truth
@@ -285,6 +286,35 @@ def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='g
         ccr.unlink(missing_ok=True)
     return summary
 
+def optional_output(path, marker, content, legacy=None):
+    """Ne retirer ou remplacer que les sorties signées par le générateur."""
+    if path.is_symlink() or path.exists():
+        current = None if path.is_symlink() or not path.is_file() else path.read_bytes()
+        if current is None or (not current.startswith(marker) and current != legacy):
+            if content is not None:
+                raise FileExistsError(path)
+            return
+        if content is None:
+            path.unlink()
+            return
+    if content is not None:
+        path.write_bytes(content)
+
+
+def emit_options(out, uv64, plan):
+    from plane_uv68 import macros
+    header = b"| IR68 generated UV64\n"
+    uv = out.with_suffix(".uv64.inc")
+    previous = macros().encode() if uv64 or uv.exists() else None
+    optional_output(uv, header, header + previous if uv64 else None, previous)
+    manifest = None
+    if plan is not None:
+        data = {"generator": "IR68 lekktor", **plan}
+        manifest = (json.dumps(data, indent=2) + "\n").encode()
+    optional_output(out.with_suffix(".lekktor.json"),
+                    b'{\n  "generator": "IR68 lekktor",\n', manifest)
+
+
 def compile_sprites(args, dest, work):
     """Traiter la banque adjacente au module Rust, sans option de contournement."""
     sources = [Path(s) for s in args if str(s).endswith(".rs") and Path(s).is_file()]
@@ -334,6 +364,9 @@ if __name__=='__main__':
     p.add_argument('--ram',type=lambda x:int(x,0),help='Base du tableau RAM de triplets, optionnelle')
     p.add_argument('--check-link',action='store_true',
                    help="Vérifier l'objet complet avec elf68 et produire la carte .link.json")
+    p.add_argument('--lekktor-table',type=Path,help="Table exhaustive de sélecteurs u8 à inclure dans le module Rust")
+    p.add_argument('--lekktor-record',action='store_true',help="Activer les points de couverture Rust ir68_record")
+    p.add_argument('--lekktor-profile',type=Path,help="256 compteurs big-endian de 32 bits, pour ordonner les chemins observés")
     p.add_argument('--out',type=Path,required=True,help='Nouvel objet ELF')
     p.add_argument('args',nargs=argparse.REMAINDER,help='-- chemin de rustc et arguments de compilation')
     a=p.parse_args()
@@ -345,7 +378,15 @@ if __name__=='__main__':
     # Une seule invocation produit le code et son IR associé.
     with tempfile.TemporaryDirectory(dir=a.out.parent) as d:
         here=Path(d)
-        subprocess.run(a.args[1:]+['--emit=llvm-ir,obj,asm','--out-dir',d],check=True)
+        command = a.args[1:]
+        env = os.environ.copy()
+        env.pop("IR68_LEKKTOR", None)
+        plan = None
+        if a.lekktor_table or a.lekktor_record or a.lekktor_profile:
+            from lekktor68 import configure
+            flags, env["IR68_LEKKTOR"], plan = configure(a.lekktor_table, a.lekktor_profile, a.lekktor_record, here)
+            command = command + flags
+        subprocess.run(command+['--emit=llvm-ir,obj,asm','--out-dir',d],check=True,env=env)
         ll,=here.glob('*.ll')
         obj=ll.with_suffix('.o')
         a.out.with_suffix('.s').write_bytes(ll.with_suffix('.s').read_bytes())
@@ -355,9 +396,7 @@ if __name__=='__main__':
         report=optimize(ll,obj,a.out,a.ram,not a.no_register_cache,not a.no_dbra,a.pair_asm,a.pair_mode,not a.no_orientation,any('ir68_3d' in arg for arg in a.args),uses_2d=scene_2d('',a.args),branch_mode=a.branches,sret_libs=a.sret_rlib,require_sret=a.require_sret,word_guards=a.word_guards)
         from present68 import emit
         emit(ll.read_text(),a.out)
-        if a.uv64:
-            from plane_uv68 import macros
-            a.out.with_suffix(".uv64.inc").write_text(macros())
+        emit_options(a.out, a.uv64, plan)
         print(a.out,len(report),'fonctions spécialisées')
         if a.check_link:
             layout=check_link(a.out)

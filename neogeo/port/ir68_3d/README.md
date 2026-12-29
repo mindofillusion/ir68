@@ -2,6 +2,29 @@
 
 Ce chemin de rendu travaille en mémoire dans un repère de **320 × 200**. Le pilote choisit comment présenter l’image dans la fenêtre Neo Geo. Les tableaux de l’exemple appartiennent à l’appelant. Sur console, réserver les grands tampons dans la RAM du jeu et les réutiliser.
 
+## Choisir une grille et projeter un objet
+
+Pour les solides, utiliser `solid::View` sur 80 × 42 mots ou `microgrid::Grid` sur 160 × 84 octets. Ces deux grilles partagent les intersections d’arêtes. Le [guide des solides](../ir68_codegen/solids68.md) détaille les limites des coordonnées, le traitement des pentes négatives et la mise à jour des tables de maillage.
+
+Pour placer un objet fixe sur une carte de 64 × 64 cases, `placement::WorldPoint::cell` prend un indice de 0 à 4095. Les positions sont en Q8 et le vecteur de visée unitaire en Q12. La focale est comprise entre 1 et 512 pixels. La projection utilise l’œil pour calculer la profondeur et le joueur pour éliminer les objets déjà dépassés.
+
+```rust
+use ir68_3d::placement::{DepthRange, WorldPoint, WorldView};
+
+let here = WorldPoint::cell(32 * 64 + 32);
+let camera = WorldView { eye: here, player: here, cos: 4096, sin: 0 };
+let next = WorldPoint::cell(32 * 64 + 33);
+let p = camera.project(next, DepthRange::new(16, 4095), 219, 160,
+                       |a, b| a * b, |n, d| n / d).unwrap();
+assert_eq!((p.center, p.depth), (160, 256));
+```
+
+Le résultat est `None` si la profondeur sort de 16 à 4095, des bornes inclusives choisies ou du champ latéral, ou si le joueur a atteint le plan de l’objet. Une projection valide ne garantit pas la visibilité derrière un mur. Pour le jeu sur grille, consulter aussi [ir68_fps](../ir68_fps/README.md).
+
+## Avancer la simulation
+
+Créer une fois `timeline::FixedHz::<100>::new()` pour une simulation à 100 Hz. À chaque rafraîchissement matériel, appeler `advance()` une seule fois et dérouler le nombre de pas retourné avant le rendu. Conserver les entrées si aucun pas n’est dû. La fréquence doit être non nulle. Ce calcul fixe le rythme logique, sans garantir que le dessin tienne dans le budget du 68000.
+
 ## Peindre une ligne
 
 `fill::Span::new(x, end, color)` exige un intervalle non vide inclus dans la ligne. `Span::clipped` reçoit des bornes signées, les coupe aux bords puis refuse le vide et les couleurs supérieures à 15. Le pixel de droite est exclu. Seule la convention `Span::crossings` transforme deux intersections égales en un pixel.

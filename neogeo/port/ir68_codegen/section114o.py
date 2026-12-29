@@ -104,6 +104,32 @@ end{i}:
     lea 320(a2),a2""")
     return code.split('encode111:')[0]+block.replace('@ROWS@','\n'.join(rows)).replace('@FILTER@',guard)+'\nupload111:'+code.split('upload111:')[1]
 
+def face_table(order):
+    """Distances de sommets puis emplacements partagés des coupes du plan proche.
+
+    La traversée des faces est fixe. Toute occurrence d'une même arête
+    rencontre la même classification, même dans le sens opposé. Une arête
+    traversante a donc toujours écrit sa première intersection avant la lecture.
+    """
+    if len(order) != 30 or any(x % 4 or not 0 <= x <= 28 for x in order):
+        raise ValueError('indices de face')
+    slots = {}
+    refs = []
+    for i in range(0, 30, 5):
+        row = order[i:i+5]
+        if row[0] != row[4] or len(set(row)) != 4:
+            raise ValueError('quadrilatère')
+        for a, b in zip(row, row[1:]):
+            edge = (min(a,b), max(a,b))
+            if edge in slots:
+                refs.append(-slots[edge])
+            else:
+                # Réutiliser la zone des lignes avant son premier effacement.
+                slots[edge] = -736 + len(slots)*4
+                refs.append(slots[edge])
+        refs.append(0)
+    return '    dc.w ' + ','.join(str(v*3//2) for v in order) + '\n    dc.w ' + ','.join(map(str, refs))
+
 def build(d):
     n=Path('tmp/bench114n')
     obj=Object((d/'solid.o').read_bytes())
@@ -115,7 +141,7 @@ def build(d):
         if not (abs(x)<=500 and abs(y)<=500 and abs(z)+abs(amp)<3000 and
                 0<=min(cap,*inks) and max(cap,*inks)<=14):raise ValueError('domaine')
     template=Path(__file__).with_suffix('.s').read_text()
-    table='    dc.w '+','.join(str(v*3//2)for v in order)
+    table=face_table(order)
     kernel=assemble(d,'section',template.replace('@FACES@',table))
     spin=(n/'spin.s').read_text()
     head=spin.split('draw111:\n')[0]+'draw111:\n'

@@ -68,3 +68,49 @@ mod tests {
     }
 }
 
+
+/// Plages contiguës [début, fin[ ayant la même destination visible.
+/// Une case égale à `hidden` sépare deux ouvertures, même vers le même secteur.
+/// Conserver les bornes verticales et profondeurs par colonne chez l'appelant.
+/// Aucune file à dimensionner. Utiliser une clé qui distingue les chemins
+/// incompatibles (par exemple deux transformations de caméra différentes).
+pub fn visible_runs<T: Copy + Eq>(
+    keys: &[T],
+    hidden: T,
+) -> impl Iterator<Item = (T, core::ops::Range<usize>)> + '_ {
+    let mut pos = 0;
+    core::iter::from_fn(move || {
+        while pos < keys.len() && keys[pos] == hidden {
+            pos += 1;
+        }
+        let key = *keys.get(pos)?;
+        let start = pos;
+        pos += 1;
+        while pos < keys.len() && keys[pos] == key {
+            pos += 1;
+        }
+        Some((key, start..pos))
+    })
+}
+
+#[test]
+fn apertures() {
+    assert_eq!(visible_runs(&[], 0u8).next(), None);
+    for mut id in 0..3u32.pow(8) {
+        let keys = [0; 8].map(|_| {
+            let k = (id % 3) as u8;
+            id /= 3;
+            k
+        });
+        let mut end = 0;
+        let mut recovered = [0; 8];
+        for (k, r) in visible_runs(&keys, 0) {
+            assert_ne!(k, 0);
+            assert!(end <= r.start && r.start < r.end);
+            assert!(r.end == keys.len() || keys[r.end] != k);
+            end = r.end;
+            recovered[r].fill(k);
+        }
+        assert_eq!(recovered, keys);
+    }
+}

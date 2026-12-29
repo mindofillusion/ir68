@@ -3,33 +3,13 @@ from pathlib import Path
 import struct,json
 from reuse105 import assemble
 from object51 import Object
-from solid114n import section
+from solid114n import section, source
+
 def raster(n):
-    s=(n/'solid_fast.s').read_text()
-    for a,b in [('-196','-364'),('#7,d4\n    asr.w #4,d4','#3,d4\n    asr.w #3,d4'),
-        ('#7,d5\n    asr.w #4,d5','#3,d5\n    asr.w #3,d5'),
-        ('#7,d6\n    asr.w #4,d6','#3,d6\n    asr.w #3,d6'),
-        ('#7,d0\n    asr.w #4,d0','#3,d0\n    asr.w #3,d0'),
-        ('#42,','#84,'),('#80,d0','#160,d0'),('$00500000','$00a00000'),
-        ('oblique:\n    lsl.w #2,d0\n    addq.w #8,d0','oblique:\n    lsl.w #1,d0\n    addq.w #4,d0'),
-        ('addq.w #8,d2','addq.w #4,d2'),('asl.l #4,d4','asl.l #3,d4'),('asl.w #4,d5','asl.w #3,d5'),
-        ('    add.w d0,d0\n    lea (a1','    lea (a1'),('    move.w d5,(a2)+','    move.b d5,(a2)+'),
-        ('    cmpi.b #14,1(a1)','    tst.w (a1)\n    beq.w reject\n    cmpi.w #14,(a1)')]:
-        assert a in s,a
-        s=s.replace(a,b)
-    edge=Path(__file__).with_name('edge114p.s').read_text()
-    s=s.replace('    asl.w #3,d5\nwalk:',edge+'walk:')
-    s=s.replace('spans:\n','spans:\n    lea tail(pc),a3\n').replace('    ble.s nofill','    ble.w nofill')
-    s=s[:s.index('    subq.w #1,d1\n    lea (a1')]+"""    lea (a1,d0.w),a2
-    neg.w d1
-    add.w d1,d1
-    jmp (a3,d1.w)
-    rept 160
-    move.b d5,(a2)+
-    endr
-tail:
-"""+s[s.index('nofill:'):]
-    return s.replace('moveq #160,d0','move.w #160,d0')
+    # Réutiliser la table validée, indépendamment du texte de l'ancien noyau.
+    return source((n/'solid_fast.bin').read_bytes()[-60:], True, fine=True)
+
+
 def encode():
     rows=[]
     for i in range(21):

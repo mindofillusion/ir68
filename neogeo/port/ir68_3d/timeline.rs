@@ -65,3 +65,85 @@ mod tests {
         assert_eq!(core::mem::size_of::<Pal>(),12);
     }
 }
+
+/// Horloge de simulation indépendante du dessin. Appeler une fois par retour
+/// vertical, y compris si la page affichée n'a pas changé. Pour une simulation
+/// à 100 Hz, utiliser `FixedHz::<100>::new()`. Chaque pas est dû, dans l'ordre.
+/// Conserver les événements d'entrée jusqu'au premier pas qui les consomme.
+///
+/// Les cadences de jeu existantes restent au choix de l'appelant. Le calcul
+/// constant réduit les durées en unités de 768 cycles du MC68000 à 12 MHz.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FixedHz<const HZ: u16> {
+    phase: u16,
+}
+
+impl<const HZ: u16> FixedHz<HZ> {
+    const DEN: u32 = 12_000_000 / 768;
+    const INC: u32 = HZ as u32 * (Pal::REFRESH / 768);
+
+    pub const fn new() -> Self {
+        assert!(HZ != 0);
+        Self { phase: 0 }
+    }
+
+    /// Nombre de pas à effectuer pour un rafraîchissement matériel.
+    /// La division et le modulo portent uniquement sur des constantes.
+    #[inline(always)]
+    pub fn advance(&mut self) -> u16 {
+        let phase = self.phase + (Self::INC % Self::DEN) as u16;
+        let carry = phase >= Self::DEN as u16;
+        self.phase = if carry { phase - Self::DEN as u16 } else { phase };
+        (Self::INC / Self::DEN) as u16 + carry as u16
+    }
+}
+
+impl<const HZ: u16> Default for FixedHz<HZ> {
+    fn default() -> Self { Self::new() }
+}
+
+#[cfg(test)]
+mod fixed_tests {
+    use super::*;
+
+    #[test]
+    fn ratio_and_pal() {
+        let mut pal = Pal::new();
+        let mut hz50 = FixedHz::<50>::new();
+        let mut hz100 = FixedHz::<100>::new();
+        let mut total = 0u64;
+        for i in 1..=62_500 {
+            assert_eq!(hz50.advance(), pal.advance() as u16);
+            total += hz100.advance() as u64;
+            assert_eq!(total, i*202_752*100/12_000_000);
+        }
+        assert_eq!(total, 105_600);
+        assert_eq!(hz100, FixedHz::new());
+        assert_eq!(core::mem::size_of_val(&hz100), 2);
+    }
+
+    #[test]
+    fn simulation_without_drawing() {
+        use crate::{combat::Duel, sortie::State};
+        let (mut flight, mut combat) = (State::new(), Duel::new());
+        let (mut a, mut b) = (flight, combat);
+        let mut clock = FixedHz::<100>::new();
+        let mut ticks = 0;
+        for group in [5, 6, 7, 1, 2, 7, 6, 5, 7, 7] {
+            for _ in 0..group {
+                for _ in 0..clock.advance() {
+                    let keys = if ticks < 20 { 8 } else { 4 };
+                    flight.advance(keys);
+                    combat.tick(keys, if ticks == 0 { 8 } else { 0 });
+                    ticks += 1;
+                }
+            }
+        }
+        for i in 0..(53*202_752/120_000) {
+            let keys = if i < 20 { 8 } else { 4 };
+            a.advance(keys);
+            b.tick(keys, if i == 0 { 8 } else { 0 });
+        }
+        assert_eq!((flight, combat), (a, b));
+    }
+}

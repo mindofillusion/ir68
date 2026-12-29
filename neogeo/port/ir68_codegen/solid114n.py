@@ -5,43 +5,62 @@ from object51 import Object
 from reuse105 import assemble
 from splice114d import link
 
-VERTICAL="""    tst.w d4
+def _area(fast):
+    # (p0-p2) × (p1-p3). Quatre lectures de sommets, deux MULS.
+    # Les différences de coordonnées tiennent sur 14 bits signés.
+    lines = ["    move.w #672,d4", "    moveq #0,d5"] if fast else []
+    for k in range(4):
+        x, y = (0, 1) if k % 2 == 0 else (2, 3)
+        lines.append("    move.w (a4)+,d7")
+        if k < 2:
+            lines += [f"    move.w 0(a3,d7.w),d{x}", f"    move.w 2(a3,d7.w),d{y}"]
+            source = f"d{y}"
+        else:
+            lines += [f"    sub.w 0(a3,d7.w),d{x}", "    move.w 2(a3,d7.w),d6",
+                      f"    sub.w d6,d{y}"]
+            source = "d6"
+        if fast:
+            lines += [f"    cmp.w d4,{source}", f"    bge.s min{k}",
+                      f"    move.w {source},d4", f"min{k}:",
+                      f"    cmp.w d5,{source}", f"    ble.s max{k}",
+                      f"    move.w {source},d5", f"max{k}:"]
+    lines += ["    muls.w d3,d0", "    muls.w d2,d1", "    sub.l d1,d0"]
+    return "\n".join(lines)
+
+
+def source(faces, fast, *, fine=False):
+    """Générer les deux densités à partir de la table complète des faces."""
+    if len(faces) != 60:
+        raise ValueError('taille faces')
+    for row in struct.iter_unpack('>5H', faces):
+        if row[-1] != row[0] or len(set(row)) != 4 or any(x>28 or x%4 for x in row):
+            raise ValueError('indices')
+    text = Path(__file__).with_suffix('.s').read_text()
+    table = '    dc.w ' + ','.join(map(str, struct.unpack('>30H', faces)))
+    shift = 3 if fine else 4
+    half = 1 << (shift - 1)
+    width, height = 1280 >> shift, 672 >> shift
+    stack = 28 + height * 4
+    vertical = """    tst.w d4
     bne.s oblique
     move.w d2,d0
-    addq.w #7,d0
-    asr.w #4,d0
+    addq.w #@BIAS@,d0
+    asr.w #@SHIFT@,d0
 vertical:
     bsr.w bound
     dbra d6,vertical
-    bra.s nextedge
+    bra.w nextedge
 oblique:"""
-
-def lower(d,faces,fast):
-    if len(faces)!=60:raise ValueError('taille faces')
-    for row in struct.iter_unpack('>5H',faces):
-        if row[-1]!=row[0] or len(set(row))!=4 or any(x>28 or x%4 for x in row):
-            raise ValueError('indices')
-    text=Path(__file__).with_suffix('.s').read_text()
-    table='    dc.w '+','.join(map(str,struct.unpack('>30H',faces)))
-    init="    move.w #672,d4\n    moveq #0,d5"
-    limit="""    cmp.w d4,d2
-    bge.s min_ok
-    move.w d2,d4
-min_ok:
-    cmp.w d5,d2
-    ble.s max_ok
-    move.w d2,d5
-max_ok:"""
-    clear="""    addq.w #7,d4
-    asr.w #4,d4
+    clear = """    addq.w #@BIAS@,d4
+    asr.w #@SHIFT@,d4
     bpl.s start_ok
     moveq #0,d4
 start_ok:
-    addq.w #7,d5
-    asr.w #4,d5
-    cmpi.w #42,d5
+    addq.w #@BIAS@,d5
+    asr.w #@SHIFT@,d5
+    cmpi.w #@HEIGHT@,d5
     ble.s end_ok
-    moveq #42,d5
+    move.w #@HEIGHT@,d5
 end_ok:
     sub.w d4,d5
     ble.w advance
@@ -50,10 +69,10 @@ end_ok:
     move.w d5,-18(a6)
     move.w d4,-20(a6)
     lsl.w #2,d4
-    lea -196(a6),a0
+    lea -@STACK@(a6),a0
     adda.w d4,a0"""
-    start="""    move.w -20(a6),d0
-    lea -196(a6),a0
+    start = """    move.w -20(a6),d0
+    lea -@STACK@(a6),a0
     lsl.w #2,d0
     adda.w d0,a0
     mulu.w #40,d0
@@ -61,14 +80,43 @@ end_ok:
     adda.w d0,a1
     move.w -18(a6),d7"""
     if not fast:
-        init=limit=''
-        clear='    lea -196(a6),a0\n    moveq #41,d7'
-        start='    lea -196(a6),a0\n    movea.l -8(a6),a1\n    moveq #41,d7'
-    for k,v in dict(INIT=init,LIMIT=limit,CLEAR=clear+'\n    subq.l #8,a4\n    move.l #$00500000,d0',
-        START=start+'\n    move.w -16(a6),d5',FACES=table,VERTICAL=VERTICAL if fast else '').items():
-        if text.count('@'+k+'@')!=1: raise ValueError(k)
-        text=text.replace('@'+k+'@',v)
-    return assemble(d,'solid_fast' if fast else 'solid_base',text)
+        clear = f"    lea -@STACK@(a6),a0\n    moveq #{height-1},d7"
+        start = f"    lea -@STACK@(a6),a0\n    movea.l -8(a6),a1\n    moveq #{height-1},d7"
+    if fine:
+        start += "\n    lea tail(pc),a3"
+    fill = """    lea (a1,d0.w),a2
+    neg.w d1
+    add.w d1,d1
+    jmp (a3,d1.w)
+    rept 160
+    move.b d5,(a2)+
+    endr
+tail:""" if fine else """    subq.w #1,d1
+    add.w d0,d0
+    lea (a1,d0.w),a2
+fill:
+    move.w d5,(a2)+
+    dbra d1,fill"""
+    edge = Path(__file__).with_name('edge114p.s').read_text()
+    if not fast:
+        edge = edge[:edge.index('    cmpi.w #4,d6')] + '    bra.s walk\n' + edge[edge.index('wide:'):]
+    ink = "    tst.w (a1)\n    beq.w reject\n    cmpi.w #14,(a1)" if fine else "    cmpi.b #14,1(a1)"
+    for key, block in dict(AREA=_area(fast), INK=ink, CLEAR=clear, START=start, FILL=fill,
+                           FACES=table, VERTICAL=vertical if fast else '', EDGE=edge).items():
+        if text.count('@'+key+'@') != 1:
+            raise ValueError(key)
+        text = text.replace('@'+key+'@', block)
+    for key, value in dict(STACK=stack, HEIGHT=height, WIDTH=width, SHIFT=shift,
+                           HALF=half, BIAS=half-1, SCALE=shift-2, MAX_DY=32767 >> shift,
+                           EMPTY=f'${width:04x}0000').items():
+        text = text.replace('@'+key+'@', str(value))
+    if '@' in text:
+        raise ValueError('paramètre de grille manquant')
+    return text
+
+
+def lower(d, faces, fast):
+    return assemble(d, 'solid_fast' if fast else 'solid_base', source(faces, fast))
 
 def section(obj,name):
     i=obj.names.index('.ir68.'+name)

@@ -1,7 +1,7 @@
     org $7800
 ; a0 = 8 sommets XYZ, a1 = 6 matériaux, a2 = grille, a3 = projection
 ; d4,d5,d6 = position caméra. Préserve a5,a6. d0 = 0 ou -1.
-    link a6,#-196
+    link a6,#-@STACK@
     move.l a5,-(sp)
     move.l a1,-4(a6)
     move.l a2,-8(a6)
@@ -59,7 +59,7 @@ negative1:
     dbra d7,vertex
     moveq #5,d7
 inks:
-    cmpi.b #14,1(a1)
+@INK@
     bhi.w reject
     addq.l #2,a1
     dbra d7,inks
@@ -70,23 +70,11 @@ face:
     move.w (a1)+,-16(a6)
     move.l a1,-4(a6)
     movea.l -12(a6),a3
-@INIT@
-    moveq #0,d6
-    moveq #3,d7
-area:
-    move.w (a4)+,d0
-    move.w (a4),d1
-    move.w 0(a3,d0.w),d2
-    muls.w 2(a3,d1.w),d2
-    add.l d2,d6
-    move.w 2(a3,d0.w),d2
-@LIMIT@
-    muls.w 0(a3,d1.w),d2
-    sub.l d2,d6
-    dbra d7,area
-    tst.l d6
+@AREA@
     ble.w advance
 @CLEAR@
+    subq.l #8,a4
+    move.l #@EMPTY@,d0
 clear:
     move.l d0,(a0)+
     dbra d7,clear
@@ -105,39 +93,38 @@ edge:
     exg d3,d5
 sorted:
     move.w d3,d0
-    addq.w #7,d0
-    asr.w #4,d0
+    addq.w #@BIAS@,d0
+    asr.w #@SHIFT@,d0
     bpl.s inside
     moveq #0,d0
 inside:
     move.w d5,d6
-    addq.w #7,d6
-    asr.w #4,d6
-    cmpi.w #42,d6
+    addq.w #@BIAS@,d6
+    asr.w #@SHIFT@,d6
+    cmpi.w #@HEIGHT@,d6
     ble.s clipped
-    moveq #42,d6
+    moveq #@HEIGHT@,d6
 clipped:
     sub.w d0,d6
     ble.w nextedge
     subq.w #1,d6
     lsl.w #2,d0
-    lea -196(a6),a0
+    lea -@STACK@(a6),a0
     adda.w d0,a0
     sub.w d3,d5
     sub.w d2,d4
 @VERTICAL@
-    lsl.w #2,d0
-    addq.w #8,d0
+    lsl.w #@SCALE@,d0
+    addq.w #@HALF@,d0
     sub.w d3,d0
     muls.w d4,d0
-    addq.w #8,d2
+    addq.w #@HALF@,d2
     muls.w d5,d2
     add.l d0,d2
     subq.l #1,d2
     ext.l d4
-    asl.l #4,d4
-    asl.w #4,d5
-walk:
+    asl.l #@SHIFT@,d4
+@EDGE@walk:
     move.l d2,d0
     divs.w d5,d0
     bsr.s bound
@@ -151,9 +138,9 @@ bound:
     bpl.s positive
     moveq #0,d0
 positive:
-    cmpi.w #80,d0
+    cmpi.w #@WIDTH@,d0
     ble.s cap
-    moveq #80,d0
+    move.w #@WIDTH@,d0
 cap:
     cmp.w (a0),d0
     bge.s low
@@ -167,17 +154,13 @@ high:
     rts
 spans:
 @START@
+    move.w -16(a6),d5
 row:
     move.w (a0)+,d0
     move.w (a0)+,d1
     sub.w d0,d1
-    ble.s nofill
-    subq.w #1,d1
-    add.w d0,d0
-    lea (a1,d0.w),a2
-fill:
-    move.w d5,(a2)+
-    dbra d1,fill
+    ble.w nofill
+@FILL@
 nofill:
     lea 160(a1),a1
     dbra d7,row

@@ -5,6 +5,25 @@ Le profil de rendu prépare deux copies de bibliothèques pour un banc de valida
 - [Placement, grille et navettes](../ir68_2d/README.md#placer-un-corps-sur-la-grille)
 - [Segments, paires de plans et couverture](../ir68_3d/README.md)
 
+## Profil des bibliothèques consolidées
+
+Avec les solides, les fenêtres de portail et le placement sur grille, recompiler ensemble les bibliothèques de la scène. L’objet 2D dépend aussi des autres bibliothèques. Le contrôle utilise l’empreinte complète du membre objet de chaque archive, avant correction. Les préfixes ci-dessous servent à reconnaître le profil.
+
+| Bibliothèque | SHA-256 initial, préfixe | Symboles | Signaux avant puis après | Augmentation du code | Maximum par cadre |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2D | `d125d1d7f7ac` | 117 | 15 → 0 | 358 octets | 4 octets |
+| 3D | `8ee4f45b1576` | 389 | 162 → 0 | 2 272 octets | 28 octets |
+
+Le banc de rendu sur SER5 vérifie le refus d’une deuxième application. Il restaure 24 retours indirects sur la scène, sans appel écarté. Le contrôle complémentaire sur le cœur MC68000 de Geolith couvre 28 appels. Les chiffres par cadre ne donnent pas la consommation maximale de pile du jeu. Les résultats des sections historiques ci-dessous concernent les profils antérieurs.
+
+### Comparaison du parcours R28
+
+Sur le SSD de SER5, la reconstruction avec ce profil donne le même fichier que la reconstruction R28 de référence (SHA-256 `c16764213562e9beb87331f36b9fafb31d900a1e277ddfca46ff921e7ad5bda9`). La cartouche initiale et celle reconstruite ont été lancées avec le même [cœur Geolith](https://github.com/libretro/geolith-libretro/tree/b165a0dfbfcb3b048f6da3f61cbeab2cc57f9a43), recompilé pour ce contrôle MVS.
+
+Les dix niveaux ont été parcourus dans l’ordre 1, 10, 2, 3, 4, 5, 6, 7, 8, 9. Sur 67 761 pas, les 45 transitions concordent. Les entrées, 26 435 relevés et 43 captures sont identiques octet par octet. Le score de 29 800 points reste inscrit après réinitialisation. La fermeture de l’émulateur et le matériel physique ne sont pas couverts.
+
+Le compteur vidéo relève les lignes qui atteignent un 97ᵉ sprite, y compris pendant le démarrage du système. Sur les deux cartouches, il compte 36 193 occurrences jusqu’au titre puis 36 112 lors de la réinitialisation. Entre le titre et la vérification du classement, il n’en relève aucune. Le cœur ne signale aucune erreur pendant le parcours. La comparaison porte sur ces commandes et réglages. Elle ne mesure pas la cadence sur borne.
+
 ## Reproduire sur SER5
 
 Dans une copie temporaire sur le SSD de `ser5-infra`, renseigner `IR68_KIT` et charger les dépendances Python de l’atelier. Le banc utilise rustc 1.85.1, le cœur Rust m68k du kit, les binutils GNU m68k, Python 3.13, llvmlite 0.44 et Unicorn 2.1.4. Depuis la racine, lancer la commande suivante. Le script prend lui-même le verrou commun.

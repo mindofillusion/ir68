@@ -36,3 +36,7 @@ assert_eq!(coupe.point(34, 0), [17408,-9728,12288]);
 ## Tests
 
 Depuis la racine de l'atelier, exécuter `rustc --edition 2021 --test port/ir68_traffic/lib.rs -o tmp/traffic-test && tmp/traffic-test`. Les tests couvrent les deux sens de circulation, le retour à zéro du compteur, l'espacement des paires, la monotonie des tailles, les plans de coupe et l'ancrage au sol.
+
+## Visibilité partagée avec les vues sur grille
+
+Pour un jeu lié à `ir68_3d`, utiliser `ir68_3d::placement::DepthRange::new(37, 885).contains(z)` après `gap` pour la fenêtre de visibilité des convois. Cette opération est indépendante de la trajectoire. Réserver `gap` aux parcours périodiques. Les décors dont la position est absolue sur une carte utilisent `WorldView::project` avec le plan du joueur. Voir le chapitre « Objets ancrés et convois » de la bibliothèque FPS.

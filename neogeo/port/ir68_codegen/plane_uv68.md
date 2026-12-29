@@ -18,7 +18,9 @@ Le flux d'entrée commence par le nombre non nul de distances sur un mot, puis l
 
 ## Générer les lectures MC68000
 
-Ajouter `--uv64` avant le séparateur `--` de compiler.py. Pour un objet `view.o`, l'option génère `view.uv64.inc`. Inclure ce fichier GNU as une seule fois dans le noyau de rendu. Sans cette option la chaîne habituelle ne change pas.
+Ajouter `--uv64` avant le séparateur `--` de compiler.py. Pour un objet `view.o`, l'option génère `view.uv64.inc`. Inclure ce fichier GNU as une seule fois dans le noyau de rendu.
+
+Une compilation sans cette option retire l’inclusion générée du même nom. Le compilateur reconnaît son en-tête ou le contenu exact des anciennes macros. Un fichier manuel sans cette signature, un lien symbolique ou un répertoire est conservé. Si la génération est demandée à cet emplacement, elle échoue. Placer les adaptations manuelles dans une autre inclusion.
 
 - `ir68_uv64_origin` prend Y dans D0.W et X dans D1.W. Permuter les deux entrées pour le reflet. D0.W contient le résultat, D1.W est modifié.
 - `ir68_uv64_00` et `ir68_uv64_01` lisent la paire dans le sens direct. `ir68_uv64_10` et `ir68_uv64_11` traitent le reflet. Le dernier chiffre active la copie de profondeur.

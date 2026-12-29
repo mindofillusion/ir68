@@ -88,6 +88,18 @@ outside:
     tst.w 4(a0,d5.w)
     beq.w nextsegment
 cut:
+; A4 désigne le second indice. 60 octets de table moins un mot.
+; Le tampon des lignes est libre jusqu'à la fin des six découpages.
+    move.w 58(a4),d0
+    bmi.s firstcut
+    neg.w d0
+    movea.l 0(a6,d0.w),a0
+    move.l (a0)+,(a3)+
+    move.w (a0),(a3)+
+    addq.w #1,(a5)
+    bra.w nextsegment
+firstcut:
+    move.l a3,0(a6,d0.w)
     add.w d4,d4
     add.w d5,d5
     movea.l -4(a6),a0
@@ -139,6 +151,22 @@ polygon:
     blt.w advance
     subq.w #1,d6
     lea 2(a5),a3
+; Sans coupe, les quatre sommets sont présents. Deux produits suffisent.
+    tst.w -20(a6)
+    bne.s clippedface
+    move.w (a3),d5
+    sub.w 12(a3),d5
+    move.w 8(a3),d0
+    sub.w 20(a3),d0
+    muls.w d0,d5
+    move.w 2(a3),d0
+    sub.w 14(a3),d0
+    move.w 6(a3),d1
+    sub.w 18(a3),d1
+    muls.w d1,d0
+    sub.l d0,d5
+    bra.s oriented
+clippedface:
     moveq #0,d5
 area:
     move.w (a3),d0
@@ -147,8 +175,6 @@ area:
     move.w 2(a3),d0
     muls.w 6(a3),d0
     sub.l d0,d5
-    tst.w -20(a6)
-    beq.s notcut
     cmpi.w #16384,4(a3)
     bne.s notcut
     cmpi.w #16384,10(a3)
@@ -160,6 +186,7 @@ area:
 notcut:
     addq.l #6,a3
     dbra d6,area
+oriented:
     tst.l d5
     ble.w advance
     lea -736(a6),a0

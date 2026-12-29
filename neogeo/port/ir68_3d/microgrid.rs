@@ -11,7 +11,7 @@
 //! assert_eq!(grid.0[44*160+80],4);
 //! assert_eq!(encode([4;16]).unwrap(),0x4001);
 //! ~~~
-use crate::solid::{View,Style,Fault,Quarter,FACES};
+use crate::solid::{View,Style,Fault};
 
 /// Motifs à deux encres. Le premier échantillon donne la palette.
 /// Le bit i−1 désigne l’encre secondaire pour l’échantillon i.
@@ -83,14 +83,6 @@ pub fn pattern(index:u16)->[u8;64]{
 /// Tampon de 13 440 octets. Chaque case contient une encre 1 à 14.
 pub struct Grid(pub [u8;13440]);
 impl Default for Grid { fn default()->Self {Self::new()} }
-fn crossing(mut a:Quarter,mut b:Quarter,y:i32)->Option<i32>{
-    if a[1]>b[1]{core::mem::swap(&mut a,&mut b)}
-    if y<i32::from(a[1])||y>=i32::from(b[1]){return None}
-    let dy=i32::from(b[1])-i32::from(a[1]);
-    let dx=i32::from(b[0])-i32::from(a[0]);
-    let n=(i32::from(a[0])+4)*dy+(y-i32::from(a[1]))*dx-1;
-    Some((n/(8*dy)).clamp(0,160))
-}
 impl Grid{
     pub const fn new()->Self{Self([1;13440])}
     pub fn clear(&mut self,sky:u8,ground:u8)->Result<(),Fault>{
@@ -101,33 +93,7 @@ impl Grid{
     /// les mêmes sommets et le même ordre de visibilité que pour 114N.
     pub fn draw(&mut self,view:&View,style:Style)->Result<u8,Fault>{
         if style.0.iter().any(|&c|c==0||c>14){return Err(Fault::Ink)}
-        let mut mask=0;
-        for (face,f) in FACES.iter().enumerate(){
-            let p=f.map(|k|view.points()[k]);
-            let mut area=0;
-            let (mut top,mut end)=(84,0);
-            for k in 0..4{
-                let [x,y]=p[k].map(i32::from);
-                let [r,b]=p[(k+1)%4].map(i32::from);
-                area+=x*b-y*r;
-                let row=((y+3)>>3).clamp(0,84);
-                top=top.min(row);end=end.max(row);
-            }
-            if area<=0{continue}
-            for row in top..end{
-                let (mut l,mut r)=(160,0);
-                for k in 0..4{
-                    if let Some(x)=crossing(p[k],p[(k+1)%4],8*row+4){
-                        l=l.min(x);r=r.max(x);
-                    }
-                }
-                if l<r {
-                    self.0[(row*160+l)as usize..(row*160+r)as usize].fill(style.0[face]as u8);
-                    mask|=1<<face;
-                }
-            }
-        }
-        Ok(mask)
+        Ok(view.spans::<84>(|face, span| self.0[span].fill(style.0[face] as u8)))
     }
     /// Retourne les seize échantillons d’une tuile de la zone active.
     pub fn tile(&self,x:usize,y:usize)->Option<[u8;16]>{
