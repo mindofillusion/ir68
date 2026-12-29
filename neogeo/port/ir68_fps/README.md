@@ -6,6 +6,17 @@ Ce module Rust `no_std` partage les produits entiers et la projection groupée d
 
 `ir68_fps` réexporte `DepthRange`, `Placement`, `WorldPoint` et `WorldView`. L’[exemple de projection](../ir68_3d/README.md#choisir-une-grille-et-projeter-un-objet) s’applique donc avec `use ir68_fps::{DepthRange, WorldPoint, WorldView};`. Après projection, comparer la profondeur de l’objet à celle de chaque colonne du mur. Pour des passages disjoints, `ir68_portal::coverage::visible_runs` fournit des intervalles dont la borne de droite est exclue.
 
+## Déplacer un joueur sur une grille Q8
+
+Dans [Wolf3D-NeoGeo R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/main/src/game.rs), `motion` calcule le déplacement dans le repère du monde. Une case vaut 256 unités. Le jeu appelle ensuite [`contact::slide_body`](contact.rs) avec le centre du joueur, le déplacement signé, son rayon et deux fonctions fournies par le moteur.
+
+- `radius` lit les huit octets de la cellule et renvoie le rayon de son obstacle central. Zéro libère le centre. La R31 emploie 40, 48 ou 64 pour un obstacle et 48 pour le joueur. La somme atteint donc au plus 112, sous la limite de 128.
+- Le produit doit rester signé. Le test de distance compare des carrés en Q16. Ne pas ramener le produit en Q8. Le moteur appelle `ir68_3d::fixed::ir68_wide` avec deux composantes signées sur 16 bits.
+
+La grille fait 64 × 64 cases. Une composante de déplacement hors de l’intervalle −127 à 127 fait rejeter tout le déplacement. Pour une grande distance, avancer par sous-pas. La fonction essaie X puis Y depuis la position retenue, ce qui permet de glisser le long d’un mur. Le jeu vérifie ensuite les acteurs mobiles avant de valider la position et de lire la case avec `index`. Ne pas déduire une collision de la visibilité à l’écran, notamment lorsque la caméra recule.
+
+Le [profil de rendu](../ir68_codegen/rendu68.md) décrit les contrôles du code 68000 sur la campagne complète.
+
 ## Vérifier les spécialisations sur SER5
 
 Dans une copie temporaire sur le SSD de SER5, sous le verrou commun, préparer le [kit de rendu](../ir68_codegen/rendu68.md) et le cœur MC68000 de Geolith pour `verify68.py`. Le pilote produit deux objets. Les tests de sélection demandent **`project.rust.o`**, après protection et réassemblage, avant remplacement des noyaux. L’objet brut de rustc peut avoir des empreintes différentes. L’objet final `project.o` contient déjà les spécialisations.
