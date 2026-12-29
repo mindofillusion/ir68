@@ -147,8 +147,14 @@ def install(obj, symbol, code, sites):
 
 
 KNOWN = {
-    "libir68_2d.rlib": "d125d1d7f7ac658be7aa7e02367224280e72106821048c2f56b68343b038df14",
-    "libir68_3d.rlib": "8ee4f45b1576d893bcc6abfc3799215f7fe1c297c35a0ba44e460e10f4047a94",
+    "libir68_2d.rlib": {
+        "d125d1d7f7ac658be7aa7e02367224280e72106821048c2f56b68343b038df14",
+        # Même code avec les chemins de core normalisés par metadata.sh (R31).
+        "6b1f035099dcf089900dd8936598e6b984cd588759e26e0604a24412fca27c71",
+    },
+    "libir68_3d.rlib": {
+        "8ee4f45b1576d893bcc6abfc3799215f7fe1c297c35a0ba44e460e10f4047a94",
+    },
 }
 
 
@@ -162,7 +168,7 @@ def guard(lib, dest):
     require(re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", name), "Nom du membre")
     data = subprocess.check_output([ar, "p", lib, name])
     digest = hashlib.sha256(data).hexdigest()
-    require(digest == KNOWN[lib.name], f"Objet hors profil {digest}")
+    require(digest in KNOWN[lib.name], f"Objet hors profil {digest}")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         path = Path(tmp)/name
         path.write_bytes(data)

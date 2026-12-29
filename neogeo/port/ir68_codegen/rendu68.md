@@ -16,6 +16,14 @@ Avec les solides, les fenêtres de portail et le placement sur grille, recompile
 
 Le banc de rendu sur SER5 vérifie le refus d’une deuxième application. Il restaure 24 retours indirects sur la scène, sans appel écarté. Le contrôle complémentaire sur le cœur MC68000 de Geolith couvre 28 appels. Les chiffres par cadre ne donnent pas la consommation maximale de pile du jeu. Les résultats des sections historiques ci-dessous concernent les profils antérieurs.
 
+### Campagne R31 avec les bibliothèques consolidées
+
+L’objet 2D contient deux chemins de diagnostic provenant de `core`. Le script [metadata.sh de la R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/main/metadata.sh) utilise `--remap-path-prefix` avec `IR68_ROOT` pour retrouver des chemins fixes sous `/ir68/kit/usr`, indépendamment du dossier de construction. Aucun accès à ce répertoire virtuel n’est nécessaire. Le membre objet 2D ainsi produit porte le préfixe `6b1f035099dc`. Son désassemblage avec les relocations concorde avec celui de `d125d1d7f7ac`. Le membre 3D reste identique. Le garde vérifie dans chaque cas l’empreinte SHA-256 entière avant transformation. Conserver les sources Rust, les options et l’ordre de compilation du profil. Une autre empreinte interrompt la construction.
+
+Pour [Wolf3D-NeoGeo R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/main/docs/Validation.md#variante-r31-ir68), le pilote utilise les copies protégées 2D et 3D, la relaxation des branches et le contrôle strict des retours indirects sur les sept bibliothèques. Pour cet objet de jeu, huit fonctions ont été spécialisées. Aucun retour indirect n’a nécessité de restauration et aucun n’a été écarté. La taille du programme lié passe de 38 792 à 38 760 octets. Les augmentations par bibliothèque du tableau portent sur leurs objets entiers, avant élimination des sections inutilisées.
+
+Sur SER5, le rejeu sous Geolith MVS couvre les dix cartes, dont l’étage secret. L’original et la reconstruction donnent les mêmes 45 transitions et les mêmes 26 179 relevés sur 67 145 pas. Le score de 29 900 points reste inscrit après réinitialisation. La cadence moyenne reste de 23,676 images/s. Le contrôle distinct de la grille et des objets reproduit les 130 angles des couloirs et les 760 balayages en rotation sans trou. Ces observations portent sur les entrées rejouées et les poses mesurées. Voir [le déplacement Q8](../ir68_fps/README.md#déplacer-un-joueur-sur-une-grille-q8) pour les contraintes de collision.
+
 ### Comparaison du parcours R28
 
 Sur le SSD de SER5, la reconstruction avec ce profil donne le même fichier que la reconstruction R28 de référence (SHA-256 `c16764213562e9beb87331f36b9fafb31d900a1e277ddfca46ff921e7ad5bda9`). La cartouche initiale et celle reconstruite ont été lancées avec le même [cœur Geolith](https://github.com/libretro/geolith-libretro/tree/b165a0dfbfcb3b048f6da3f61cbeab2cc57f9a43), recompilé pour ce contrôle MVS.
