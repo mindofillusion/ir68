@@ -44,6 +44,11 @@ impl Edge {
     }
     /// Projection en conservant la fraction de caméra jusqu'au quotient final.
     pub fn project16(self,eye:Eye16,vertical:bool)->Result<[i16;3],Fault>{
+        self.project_scaled::<1>(eye, vertical)
+    }
+    // Projeter directement à la densité choisie, sans double arrondi.
+    pub(crate) fn project_scaled<const SCALE: i64>(self,eye:Eye16,vertical:bool)->Result<[i16;3],Fault>{
+        const { assert!(SCALE == 1 || SCALE == 2); }
         let z=self.z as i64*16-eye.z as i64;
         if z<32*16{return Err(Fault::Near)}
         if z>4095*16 || self.lo>self.hi{return Err(Fault::Domain)}
@@ -51,7 +56,7 @@ impl Edge {
         let one=|x:i16,y:i32,c:i64|{
             let d=x as i64*16-y as i64;
             if d.abs()>480*16 {Err(Fault::Domain)}
-            else{Ok((c+d*64/z) as i16)}
+            else{Ok((c*SCALE+d*(64*SCALE)/z) as i16)}
         };
         Ok([one(self.axis,axis,a)?,one(self.lo,side,b)?,one(self.hi,side,b)?])
     }
@@ -94,17 +99,33 @@ impl Strip{
         let mut b=self.b.project16(eye,v)?;
         if a[0]>b[0]{core::mem::swap(&mut a,&mut b);}
         let (rows,cols)=if v{(80,50)}else{(50,80)};
-        let n=(b[0]-a[0]).max(1)as i32;
-        let delta=|i:usize|(b[i]as i32-a[i]as i32)*16/n;
-        let (dl,dr)=(delta(1),delta(2));
-        for row in a[0].max(0)..=b[0].min(rows-1){
-            let t=(row-a[0])as i32;
-            let l=a[1]as i32+((dl*t)>>4);
-            let r=a[2]as i32+((dr*t)>>4);
-            for col in l.max(0)..=r.min(cols-1){
-                let j=if v{col*80+row as i32}else{row as i32*80+col};
-                buf[j as usize]=self.ink | ((owner as u16)<<8);
+        let start = a[0].max(0);
+        let stop = b[0].min(rows-1);
+        if start > stop { return Ok(()); }
+        let n = (b[0]-a[0]).max(1) as i32;
+        // Initialiser les pentes Q4 à la première ligne réellement visible.
+        let delta = |i: usize| {
+            let d = b[i] as i32 - a[i] as i32;
+            if d == 0 || a[0] == b[0] { 0 } else { d*16/n }
+        };
+        let (dl,dr) = (delta(1),delta(2));
+        let skip = (start-a[0]) as i32;
+        let mut left = a[1] as i32*16 + skip*dl;
+        let mut right = a[2] as i32*16 + skip*dr;
+        let ink = self.ink | ((owner as u16)<<8);
+        for row in start..=stop {
+            let l = (left>>4).max(0);
+            let r = (right>>4).min(cols-1);
+            if l <= r {
+                if v {
+                    for col in l..=r { buf[col as usize*80 + row as usize] = ink; }
+                } else {
+                    let at = row as usize*80;
+                    buf[at+l as usize..=at+r as usize].fill(ink);
+                }
             }
+            left += dl;
+            right += dr;
         }
         Ok(())
     }

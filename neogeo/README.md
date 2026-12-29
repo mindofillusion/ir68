@@ -37,6 +37,7 @@ Pour les textures de 64 × 64 texels, [le guide UV64](port/ir68_codegen/plane_uv
 | [ir68_3d](port/ir68_3d) | Calcul fixe, projection, sprites, budgets et [deux vues par tuile](port/ir68_3d/zoom5.rs) |
 | [ir68_fps](port/ir68_fps) et [ir68_portal](port/ir68_portal) | Grilles, visibilité, murs et parallaxe |
 | [ir68_arcade](port/ir68_arcade/lib.rs) | Horloge 16 bits, crédits, initiales, classement et cycle de démonstration |
+| [Outils de borne](BORNE.md) et [ir68_audio](port/ir68_audio/README.md) | Projection, conversion IMF et pilote YM2610 |
 | [audio68](port/audio68) et [pad68](port/pad68) | Audio et entrées |
 | [ir68_beam](port/ir68_beam), [ir68_checkpoint](port/ir68_checkpoint), [ir68_guide](port/ir68_guide), [ir68_motion](port/ir68_motion), [ir68_race](port/ir68_race), [ir68_traffic](port/ir68_traffic) et [ir68_tube](port/ir68_tube) | Tracés, progression, course et conduite |
 
@@ -52,6 +53,12 @@ Pour les textures de 64 × 64 texels, [le guide UV64](port/ir68_codegen/plane_uv
 | Tableaux et calcul fixe | [Mots](port/ir68_codegen/arrays68.md), [masques](port/ir68_codegen/masks68.md), [saturation](port/ir68_codegen/saturate68.md) |
 | Défilement et mouvements | [Carte et parallaxe](port/ir68_codegen/scroll68.md), [phase Q15](port/ir68_codegen/phase68.md), [pistes](port/ir68_codegen/motion68.md), [courbes](port/ir68_codegen/ease68.md) |
 | Vidéo et bibliothèques | [Compactage](port/ir68_codegen/compact68.md), [réservations et audit](port/ir68_codegen/slots68.md), [retours de pile](port/ir68_codegen/sret68.md) |
+
+## Projection, portails et profilage
+
+Utiliser le [guide des solides](port/ir68_codegen/solids68.md) pour les deux densités de grille et l’[exemple de placement 3D](port/ir68_3d/README.md#choisir-une-grille-et-projeter-un-objet) pour les objets. Les [portails](port/ir68_portal/README.md) couvrent les fenêtres disjointes, les pentes Q12, les déterminants, les paires SCB1 et les bandes déroulées. La [vue subjective](port/ir68_fps/README.md) réexporte les types de placement.
+
+Le pilote traite les [deux lectures volatiles](port/ir68_codegen/selects.md#deux-seuils-sur-un-mot-volatile) sur la forme reconnue de rustc 1.85.1. Le [profilage facultatif](port/ir68_codegen/lekktor68.md) distingue les fréquences observées du domaine complet des entrées. Le [banc de rendu](port/ir68_codegen/rendu68.md) précise les empreintes des bibliothèques et les limites des essais.
 
 ## Déterminant à vecteur constant
 

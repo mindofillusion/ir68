@@ -82,16 +82,18 @@ impl Surface {
             let l=((s.l+7)>>4).max(0);
             let r=((s.r+7)>>4).min(80);
             if l>=r {continue}
-            let mut n=(16*l+8-s.l)*(s.qr-s.ql);
-            let step=16*(s.qr-s.ql);
-            for x in l..r {
-                let q=(s.ql+n/(s.r-s.l))as u16;
-                let i=y*80+x as usize;
-                if (q,ink)>(self.depth[i],self.ink[i]){
+            // Le numérateur conserve le signe de la pente sur tout le segment.
+            // Interpoler la valeur absolue puis rétablir la troncature vers zéro.
+            let delta = s.qr - s.ql;
+            let n = (16*l + 8 - s.l) * delta.abs();
+            let start = y*80 + l as usize;
+            crate::span_step::walk(n, 16*delta.abs(), s.r-s.l, (r-l) as usize, |k, v| {
+                let q = (s.ql + if delta < 0 { -v } else { v }) as u16;
+                let i = start+k;
+                if (q,ink) > (self.depth[i],self.ink[i]) {
                     self.depth[i]=q; self.ink[i]=ink;
                 }
-                n+=step;
-            }
+            });
         }
     }
 
@@ -118,27 +120,49 @@ impl Surface {
         let cut=inside<8;
         let mut faces=[[Point::default();8];6];
         let mut sizes=[0;6];
-        for (i,ids) in FACES.iter().enumerate() {
-            for j in 0..4 {
-                let (a,b)=(ids[j],ids[(j+1)%4]);
-                let keep=xyz[a][2]>=NEAR;
-                if keep {faces[i][sizes[i]]=projected[a];sizes[i]+=1}
-                if keep!=(xyz[b][2]>=NEAR) {
-                    faces[i][sizes[i]]=Point::cut(xyz[a],xyz[b])?;
+        if cut {
+            // Les deux faces d'une arête partagent la même intersection.
+            // Un octet par arête désigne la première copie déjà validée.
+            let mut saved = [u8::MAX; 12];
+            for (i, ids) in FACES.iter().enumerate() {
+                for j in 0..4 {
+                    let (a,b) = (ids[j],ids[(j+1)%4]);
+                    let keep = xyz[a][2] >= NEAR;
+                    if keep { faces[i][sizes[i]]=projected[a]; sizes[i]+=1; }
+                    if keep == (xyz[b][2] >= NEAR) { continue; }
+                    let edge = if a/4 != b/4 { 8+a%4 }
+                               else if (a+1)%4 == b%4 { a } else { b };
+                    let at = saved[edge] as usize;
+                    faces[i][sizes[i]] = if at == u8::MAX as usize {
+                        saved[edge] = (8*i + sizes[i]) as u8;
+                        Point::cut(xyz[a],xyz[b])?
+                    } else {
+                        faces[at/8][at%8]
+                    };
                     sizes[i]+=1;
                 }
             }
+        } else {
+            for (i, ids) in FACES.iter().enumerate() {
+                faces[i][..4].copy_from_slice(&ids.map(|k| projected[k]));
+            }
+            sizes.fill(4);
         }
         let mut lid=[EMPTY;42];
         for (i,f) in faces.iter().enumerate(){
             let n=sizes[i];
             if n<3 {continue}
-            let mut area=0;
-            for k in 0..n {
-                let (a,b)=(f[k],f[(k+1)%n]);
-                area+=a.x*b.y-b.x*a.y;
-                if cut && a.q==16384 && b.q==16384{edge(&mut lid,a,b)}
-            }
+            let area = if !cut {
+                crate::span_step::area(core::array::from_fn(|k| [f[k].x, f[k].y]))
+            } else {
+                let mut area=0;
+                for k in 0..n {
+                    let (a,b)=(f[k],f[(k+1)%n]);
+                    area+=a.x*b.y-b.x*a.y;
+                    if a.q==16384 && b.q==16384 { edge(&mut lid,a,b); }
+                }
+                area
+            };
             if area<=0 {continue}
             let mut rows=[EMPTY;42];
             for k in 0..n {edge(&mut rows,f[k],f[(k+1)%n])}

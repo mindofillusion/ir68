@@ -144,3 +144,7 @@ fn parallax_bounds() {
 }
 
 pub mod coverage;
+
+pub mod affine;
+
+pub mod determinant;

@@ -76,53 +76,59 @@ impl Solid {
     }
 }
 
-/// Première colonne dont le centre est à droite ou sur l'intersection.
-/// Le même calcul s'applique à la borne de fin exclusive du voisin.
-fn crossing(mut a:Quarter,mut b:Quarter,y:i32)->Option<i32> {
-    if a[1]>b[1] {core::mem::swap(&mut a,&mut b)}
-    if y<a[1] as i32 || y>=b[1] as i32 {return None}
-    if a[0]==b[0] {return Some(((i32::from(a[0])+7)>>4).clamp(0,80))}
-    let dy=b[1] as i32-a[1] as i32;
-    let dx=b[0] as i32-a[0] as i32;
-    let n=(a[0] as i32+8)*dy+(y-a[1] as i32)*dx-1;
-    Some((n/(16*dy)).clamp(0,80))
-}
-
 impl View {
     /// Coordonnées écran en quarts de pixel, Y vers le bas.
     pub fn points(&self)->&[Quarter;8] {&self.0}
+
+    // Grilles de 80 × 42 et 160 × 84, dans un cadre de 1280 × 672 quarts.
+    // Les deux densités ont exactement le même champ et les mêmes règles
+    // d'inclusion. Une seule face en mémoire, sans enveloppe entre faces.
+    pub(crate) fn spans<const H: usize>(&self, mut paint: impl FnMut(usize, core::ops::Range<usize>)) -> u8 {
+        const { assert!(H == 42 || H == 84); }
+        let step = 672 / H as i32;
+        let width = 1280 / step;
+        let row = |y: i32| ((y + step/2 - 1).div_euclid(step)).clamp(0, H as i32) as usize;
+        let mut mask = 0;
+        for (face, ids) in FACES.iter().enumerate() {
+            let p = ids.map(|k| self.0[k].map(i32::from));
+            if crate::span_step::area(p) <= 0 { continue; }
+            let rows = p.map(|[_, y]| row(y));
+            let (top, end) = rows.iter().fold((H, 0), |(l,r), &y| (l.min(y),r.max(y)));
+            if top == end { continue; }
+            let mut bounds = [(width as u8, 0u8); H];
+            for k in 0..4 {
+                let (mut a, mut b) = (k, (k+1)%4);
+                if rows[a] > rows[b] { core::mem::swap(&mut a, &mut b); }
+                let (start, stop) = (rows[a], rows[b]);
+                if start == stop { continue; }
+                let [x, y] = p[a];
+                let dx = p[b][0] - x;
+                let dy = p[b][1] - y;
+                let offset = start as i32 * step + step/2 - y;
+                let n = (x + step/2)*dy + offset*dx - 1;
+                crate::span_step::walk(n, step*dx, step*dy, stop-start, |i, x| {
+                    let x = x.clamp(0, width) as u8;
+                    let (l,r) = &mut bounds[start+i];
+                    *l = (*l).min(x);
+                    *r = (*r).max(x);
+                });
+            }
+            for (i, &(l,r)) in bounds[top..end].iter().enumerate() {
+                if l >= r { continue; }
+                let at = (top+i)*width as usize;
+                paint(face, at+l as usize..at+r as usize);
+                mask |= 1 << face;
+            }
+        }
+        mask
+    }
 
     /// Dessiner la partie visible sur 80 × 42 échantillons de 4 × 4 pixels.
     /// Les huit dernières lignes du tampon sont réservées aux instruments.
     /// Renvoie un masque des faces ayant écrit au moins une case.
     pub fn draw(&self,style:Style,grid:&mut [u16;4000])->Result<u8,Fault>{
         if style.0.iter().any(|w|w&255>14) {return Err(Fault::Ink)}
-        let mut mask=0;
-        for (i,f) in FACES.iter().enumerate() {
-            let p=f.map(|k|self.0[k]);
-            let mut area=0;
-            for k in 0..4 {
-                let [x,y]=p[k].map(i32::from);
-                let [r,b]=p[(k+1)%4].map(i32::from);
-                area+=x*b-y*r;
-            }
-            if area<=0 {continue}
-            let rows=p.map(|[_,y]| ((i32::from(y)+7)>>4).clamp(0,42));
-            let (top,end)=rows.iter().fold((42,0),|(a,b),&y|(a.min(y),b.max(y)));
-            for row in top..end {
-                let (mut l,mut r)=(80,0);
-                for k in 0..4 {
-                    if let Some(x)=crossing(p[k],p[(k+1)%4],16*row+8){
-                        l=l.min(x);r=r.max(x);
-                    }
-                }
-                if l<r {
-                    grid[(row*80+l)as usize..(row*80+r)as usize].fill(style.0[i]);
-                    mask|=1<<i;
-                }
-            }
-        }
-        Ok(mask)
+        Ok(self.spans::<42>(|face, span| grid[span].fill(style.0[face])))
     }
 }
 
@@ -156,9 +162,19 @@ mod tests {
         }
     }
     #[test] fn shared() {
+        // Deux faces parcourent leur arête commune dans des sens opposés.
+        // Chaque échantillon de la zone commune doit être couvert une fois.
         for a in -16..20 {for b in 0..31 {
-            for y in 0..28 {
-                assert_eq!(crossing([a,2],[b,22],y),crossing([b,22],[a,2],y));
+            let mut visits = [0; 3360];
+            for (l,r,u,v) in [(0,64+a,0,64+b),(64+a,128,64+b,128)] {
+                let view = View([[l,2],[r,2],[r,2],[l,2],[u,94],[v,94],[v,94],[u,94]]);
+                view.spans::<42>(|_, span| {
+                    for i in span { visits[i] += 1; }
+                });
+            }
+            for row in visits.chunks_exact(80).take(6) {
+                assert_eq!(&row[..8], &[1;8]);
+                assert!(row[8..].iter().all(|&n| n == 0));
             }
         }}
     }

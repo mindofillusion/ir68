@@ -2,6 +2,10 @@
 
 Ce module Rust `no_std` partage les produits entiers et la projection groupée de `ir68_3d`. Le contexte de jeu, les scripts, les palettes, les règles de tir et la gestion de la manette restent chez l'appelant. Aucun tampon de pixels en RAM du 68000.
 
+## Placement et visibilité
+
+`ir68_fps` réexporte `DepthRange`, `Placement`, `WorldPoint` et `WorldView`. L’[exemple de projection](../ir68_3d/README.md#choisir-une-grille-et-projeter-un-objet) s’applique donc avec `use ir68_fps::{DepthRange, WorldPoint, WorldView};`. Après projection, comparer la profondeur de l’objet à celle de chaque colonne du mur. Pour des passages disjoints, `ir68_portal::coverage::visible_runs` fournit des intervalles dont la borne de droite est exclue.
+
 ## Représentation
 
 Une case vaut 256 unités. L'origine se situe au sud-ouest. L'angle sur un tour vaut 256, avec l'est à 0 et le nord à 64. `Map` contient 64 × 64 enregistrements de huit octets, rangés par lignes. Les octets 0 à 3 décrivent les faces sortantes nord, est, sud et ouest. L'octet 4 est libre pour l'application. Les octets 5, 6 (cinq bits de poids faible) et 7 signalent un objet à examiner. La convention de faces de cette première version reprend le format de la carte importée. Les codes masqués par 62 qui laissent passer sont 0, 32, 38 et 54. Le bit 0 inverse la texture. Une ouverture à sens unique est possible. Mettre à jour les deux côtés pour une porte symétrique.
@@ -546,3 +550,45 @@ python3 port/ir68_fps/tools/slow_sections.py windows.csv 60 20 20 \
 ```
 
 Passer les mêmes paramètres aux deux outils, dans l'ordre durée en rafraîchissements, cible en images par seconde et nombre minimal de changements de pose. Une ligne d'entrée représente un rafraîchissement. Les champs séparés par des points-virgules sont `level;refresh;tick;x;y;angle;changed`. Les niveaux sont croissants, les coordonnées sont en Q8 et `changed` est à zéro sur la première vue de chaque niveau. Le compteur de pas doit avancer de zéro ou un par rafraîchissement. Les calculs utilisent la fréquence rationnelle `15625/264` Hz. Vingt changements sur 60 rafraîchissements représentent 19,73 ips.
+
+## Objets ancrés et convois
+
+`ir68_3d::placement::DepthRange` borne la profondeur dans les unités du jeu. La plage inclut les deux extrémités. La vue subjective et la course peuvent employer le même test. Le choix de la profondeur se fait en amont.
+
+* Sur route, calculer la profondeur périodique avec `ir68_traffic::gap` et placer la navette sur son axe de voie. Par exemple, `DepthRange::new(37, 885).contains(z)` conserve la fenêtre du convoi.
+* Sur la carte, utiliser `WorldView` et `WorldPoint`. Le plan perpendiculaire à la visée passe par le joueur. Tout centre sur ce plan ou derrière est écarté, même si l’œil de la caméra est en retrait. La projection utilise ensuite cet œil, la rotation Q12 et la focale des murs. Aucune coordonnée écran ne survit à la vue courante.
+
+```rust
+use ir68_fps::{WorldView, WorldPoint, DepthRange};
+let view = WorldView {
+    player: WorldPoint { x: 7552, y: 1664 },
+    eye: WorldPoint { x: 7465, y: 1664 },
+    cos: 4096, sin: 0,
+};
+let object = WorldPoint::cell(6 * 64 + 31);
+let p = view.project(object, DepthRange::new(16, 2999), 219, 160,
+                     |a,b| a*b, |a,b| a/b).unwrap();
+assert_eq!((p.center, p.depth), (160, 599));
+```
+
+La focale et le centre de cet exemple sont en pixels. Employer les opérations signées 16 × 16 et la division positive du pilote sur MC68000. Garder les coordonnées Q8 dans la grille, l'indice de cellule dans 0..4096, les entrées Q12 normalisées et une focale de 1 à 512. La projection vise un champ où la valeur absolue de la distance latérale ne dépasse pas la profondeur majorée de 64 unités. Le résultat horizontal est signé. Découper chaque bande contre la fenêtre et les murs, puis affecter les emplacements vidéo. Les motifs de sol ou de plafond doivent être projetés depuis le même point de carte que leur support. La bibliothèque n'impose ni taille de sprite, ni budget de bandes, ni comportement de combat.
+
+## Contacts et tir instantané
+
+Le module `contact` reçoit le rayon des objets par une fonction du jeu. Renvoyer 0 pour les cases franchissables, les objets ramassables et les restes au sol. Les centres des corps sont ceux des cellules. Une case mesure 256 unités. Le rayon du joueur et celui d’un obstacle doivent totaliser au plus 127. Fournir un produit signé 16 × 16 vers 32 bits.
+
+`slide_body` balaie le bord avant sur chaque axe et teste les deux extrémités contre les faces. La seconde composante reste libre après un refus sur la première. Un corps apparu en chevauchement peut s’écarter. Le déplacement par axe doit rester inférieur à 128, les grands mouvements sont à fractionner.
+
+`first` part du joueur et suit les franchissements de la grille par produits croisés. Au passage exact d’un coin, les deux chemins doivent être libres. Fournir la norme du vecteur dans les unités de la direction, par exemple 4096 pour une visée Q12. La limite est un nombre de franchissements, une diagonale exacte en consomme un. La fonction renvoie le premier indice ou `contact::MISS` si le rayon atteint une paroi, sort de la grille ou épuise sa portée. L’appelant décide si l’objet intercepté reçoit des dégâts. Une origine sur le centre ne se touche pas elle-même. La liste vidéo et le recul de caméra ne participent à aucun test.
+
+Pour les projectiles qui se déplacent pendant plusieurs tours de simulation, utiliser `ballistic::travel`. Pour les déplacements sans corps, `slide` reste disponible.
+
+## Sol et plafond vus à mi-hauteur
+
+L’outil Python `tools/fixture.py` produit les paramètres de zoom hors ligne. À chaque profondeur positive, `view` calcule le facteur de perspective et les deux attaches verticales. Donner la hauteur de l’œil depuis le sol, la hauteur de la pièce et la profondeur dans la même unité. La focale et l’horizon sont en pixels. Si deux fois la hauteur de l’œil vaut la hauteur de la pièce, un seul décalage arrondi est utilisé des deux côtés de l’horizon. Sinon chaque côté emploie la distance propre à son plan.
+
+`Surface` indique l’attache, la largeur, la longueur verticale et la profondeur du motif à plat. Un élément suspendu commence en haut, un élément debout s’achève au sol, un motif horizontal est centré sur l’attache. Pour ce dernier, la variation de la projection est approchée au centre du motif. Les limites de la banque de tuiles bornent sa taille. Le tableau `tiles` associe à chaque nombre de bandes le premier numéro de tuile disponible ou zéro. Prévoir une marge transparente si la dernière ligne est répétée après réduction.
+
+`bake` encode huit mots de 16 bits en ordre fort par profondeur et par profil. Ils contiennent le nombre de bandes actives, la base graphique, le nombre de rangées de tuiles, SCB3, le zoom vertical, la largeur, le pas horizontal en Q8 et la hauteur utile. Le compte zéro indique une surface hors cadre. Le pilote reste responsable des emplacements disponibles et de l’occultation. Vérifier la fenêtre, la marge au-dessus de l’écran et les conventions de coordonnées en cas de changement de pilote. Aucune vue du jeu ne figure dans les tables.
+
+Les tests du module se trouvent dans `tools/test_fixture.py`. Ils couvrent les caméras centrée et décentrée, les attaches et l’échelle des deux axes.

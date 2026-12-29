@@ -8,7 +8,7 @@
 //! assert_eq!(g.0[44*160+76],3);
 //! assert_eq!(g.0[44*160+75],1);
 //! ~~~
-use crate::{city::{Strip,Edge,Fault,Eye16},microgrid::Grid};
+use crate::{city::{Strip,Fault,Eye16},microgrid::Grid};
 impl Strip {
     /// Projette les extrémités avant toute écriture. Bornes inclusives,
     /// interpolation entière entre les deux arêtes et découpe au cadre.
@@ -21,24 +21,33 @@ impl Strip {
         if self.ink==0 || self.ink>14 {return Err(Fault::Ink)}
         if self.vertical>1 {return Err(Fault::Domain)}
         let v=self.vertical!=0;
-        let edge=|e:Edge|->Result<[i32;3],Fault>{
-            e.project16(eye,v)?;
-            let z=e.z as i64*16-eye.z as i64;
-            let x=|q:i16|80+((q as i64*16-eye.x as i64)*128/z)as i32;
-            let y=|q:i16|44+((q as i64*16-eye.y as i64)*128/z)as i32;
-            Ok(if v{[x(e.axis),y(e.lo),y(e.hi)]}else{[y(e.axis),x(e.lo),x(e.hi)]})
+        let (mut a,mut b) = (self.a.project_scaled::<2>(eye,v)?.map(i32::from),
+                             self.b.project_scaled::<2>(eye,v)?.map(i32::from));
+        if a[0]>b[0] { core::mem::swap(&mut a,&mut b); }
+        let (rows,cols) = if v { (160,84) } else { (84,160) };
+        let start = a[0].max(0);
+        let stop = b[0].min(rows-1);
+        if start > stop { return Ok(()); }
+        let span = (b[0]-a[0]).max(1);
+        let line = |k: usize| {
+            let slope = b[k]-a[k];
+            crate::span_step::Line::new(a[k]*span + (start-a[0])*slope, slope, span)
         };
-        let (mut a,mut b)=(edge(self.a)?,edge(self.b)?);
-        if a[0]>b[0]{core::mem::swap(&mut a,&mut b)}
-        let (rows,cols)=if v{(160,84)}else{(84,160)};
-        let span=(b[0]-a[0]).max(1);
-        for i in a[0].max(0)..=b[0].min(rows-1){
-            let t=i-a[0];
-            let line=|k:usize|(a[k]*(span-t)+b[k]*t).div_euclid(span);
-            for j in line(1).max(0)..=line(2).min(cols-1){
-                let at=if v{j*160+i}else{i*160+j}as usize;
-                grid.0[at]=self.ink as u8;
-                if let Some((ids,owner))=&mut tags{ids[at]=*owner;}
+        let (mut left, mut right) = (line(1),line(2));
+        for i in start..=stop {
+            let l = left.take().max(0);
+            let r = right.take().min(cols-1);
+            if l > r { continue; }
+            if v {
+                for j in l..=r {
+                    let at = (j*160+i) as usize;
+                    grid.0[at] = self.ink as u8;
+                    if let Some((ids,owner)) = &mut tags { ids[at] = *owner; }
+                }
+            } else {
+                let range = (i*160+l) as usize..=(i*160+r) as usize;
+                grid.0[range.clone()].fill(self.ink as u8);
+                if let Some((ids,owner)) = &mut tags { ids[range].fill(*owner); }
             }
         }
         Ok(())

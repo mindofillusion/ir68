@@ -95,7 +95,8 @@ fn face(t:[V;3],out:&mut Contour)->Result<(),Fault> {
         (((x>z) as u16)<<2) | (((y < -z) as u16)<<3) | (((y>z) as u16)<<4);
     let [m,n,r]=t.map(mask);
     if m&n&r!=0 {return Ok(())}
-    if m|n|r==0 {
+    let outside = m|n|r;
+    if outside==0 {
         for [x,y,z] in t {
             out.push([160+ratio(product(x,160),z as u16),100+ratio(product(y,100),z as u16),z])?;
         }
@@ -106,7 +107,9 @@ fn face(t:[V;3],out:&mut Contour)->Result<(),Fault> {
     let mut b=Contour::EMPTY;
     let (mut src,mut dst)=(&mut a,&mut b);
     out.len=0;
-    for k in 0..5 {
+    // Avant la première coupe, le masque classe exactement les trois sommets.
+    // Les intersections arrondies doivent repasser par tous les plans suivants.
+    for k in (outside.trailing_zeros() as u16)..5 {
         let v=src.vertices();
         let Some(&last)=v.last() else { return Ok(()) };
         let mut prev=last;

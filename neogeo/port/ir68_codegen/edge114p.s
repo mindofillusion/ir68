@@ -1,6 +1,7 @@
-    cmpi.w #4095,d5
+; Si dy × pas dépasse 32767, décaler après la division.
+    cmpi.w #@MAX_DY@,d5
     bgt.s wide
-    asl.w #3,d5
+    asl.w #@SHIFT@,d5
     cmpi.w #4,d6
     blt.s walk
 ; Deux divisions par arête longue. Les restes sont normalisés pour
@@ -35,7 +36,7 @@ march:
 wide:
     move.l d2,d0
     divs.w d5,d0
-    asr.w #3,d0
+    asr.w #@SHIFT@,d0
     bsr.w bound
     add.l d4,d2
     dbra d6,wide

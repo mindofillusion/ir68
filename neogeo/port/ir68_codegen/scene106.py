@@ -56,8 +56,14 @@ sum{i}:
     move.w d0,{i}(a1)""")
     s=s.replace('@relative','\n'.join(relative)).replace('@transform','\n'.join([transform]*3)).replace('@interpolate','\n'.join(interp))
     if fast:
-        s=s.replace('    lea 6(a3),a2\n    moveq #8,d5',"""    move.w d7,d4
-    mulu.w #6,d4
+        # Six octets par sommet. Pour 256 sommets au plus, la multiplication
+        # par six est exacte sur un mot et ne nécessite pas de MULU.
+        stride = """    add.w d4,d4
+    move.w d4,d0
+    add.w d4,d4
+    add.w d0,d4"""
+        s=s.replace('    lea 6(a3),a2\n    moveq #8,d5',f"""    move.w d7,d4
+{stride}
     lea (a1,d4.w),a4
     lea 6(a3),a2
     moveq #8,d5""")
@@ -86,20 +92,40 @@ topok:
 bottomok:
     move.b d4,(a4)+
     dbra d7,next106""")
-        s=s.replace('    move.w d5,96(sp)','    move.w d5,d4\n    mulu.w #6,d4\n    move.w d4,100(sp)\n    move.w d5,96(sp)')
-        s=s.replace('    moveq #2,d6','    moveq #-1,d7\n    moveq #0,d5\n    moveq #2,d6')
-        s=s.replace('    bhs.w index106',"""    bhs.w index106
+        s=s.replace('    move.w d5,96(sp)',f"""    move.w d5,d4
+{stride}
+    move.w d4,100(sp)
+    move.w d5,96(sp)""")
+        # Lire la base des masques une fois par triangle. L'intersection
+        # des cinq bits est nulle sur tous les triangles non rejetés.
+        s=s.replace('    moveq #2,d6',"""    moveq #31,d7
+    moveq #0,d5
     move.w 100(sp),d4
+    moveq #2,d6""")
+        s=s.replace('    bhs.w index106',"""    bhs.w index106
     add.w d0,d4
     move.b (a5,d4.w),d3
-    or.b d3,d5
-    and.b d3,d7""")
-        s=s.replace('    moveq #3,d5',"""    tst.b d7
+    sub.w d0,d4
+    or.b d3,d5""")
+        # Sauter uniquement les plans entièrement intérieurs avant la première
+        # coupe. Les sommets obtenus par interpolation seront classés à nouveau.
+        # DBRA conserve les indicateurs du dernier AND. Remplacer le bloc
+        # entier pour garder le branchement solidaire du calcul du masque.
+        gather = '    dbra d6,gather\n    moveq #3,d5\n    moveq #0,d7'
+        if s.count(gather) != 1:
+            raise ValueError('fin de collecte 106 introuvable')
+        s=s.replace(gather,"""    and.b d3,d7
+    dbra d6,gather
     bne.w nextface
     move.w d5,d3
     moveq #3,d5
     tst.b d3
-    beq.w projectall""")
+    beq.w projectall
+first_plane106:
+    lsr.b #1,d3
+    bcs.s plane106
+    addq.w #1,d7
+    bra.s first_plane106""")
         s=s.replace('    move.w d5,(a6)','projectall:\n    move.w d5,(a6)')
     return assemble(folder,'kernel106' if fast else 'naive106',s)
 

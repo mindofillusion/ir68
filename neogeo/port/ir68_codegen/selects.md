@@ -9,3 +9,9 @@ Les masques signés et les autres variantes restent inchangés. Cette passe ne c
 `compiler.sound_port` reconnaît une écriture directe `store volatile i8` à l'adresse 0x320000. Le compilateur active la vérification des indicateurs de condition même si le programme n'utilise aucune bibliothèque 3D. Ces résultats figurent dans `.ccr.json`. Une écriture indirecte ou d'une autre largeur ne suffit pas à reconnaître ce profil. Les programmes 3D conservent leurs contrôles existants.
 
 Depuis l'atelier, exécuter `python3 port/ir68_codegen/test_selects.py` avec le même environnement que `build.sh`. Le test vérifie les huit décalages et les deux conditions, les exemples qui doivent rester inchangés, l'idempotence et la reconnaissance d'une écriture de son. Pour le test intégré sans dépendance 3D, utiliser `bash port/citadel/audio_probe.sh port/citadel tmp/ir68_fps tmp/sonde-neuve` puis `python3 port/citadel/audio_result.py tmp/sonde-neuve tmp/ir68_fps`. Le dossier de sortie doit être neuf.
+
+## Deux seuils sur un mot volatile
+
+Une seconde forme étroite de sélection est reconnue dans le même pilote. Deux lectures volatiles du même mot sont comparées aux seuils non signés 3 et 1. La première branche donne 1. La seconde produit 2 ou 0 et les deux chemins convergent dans une instruction phi. Sur la sortie de rustc 1.85.1, SHI suivi du masque 255 et d'un décalage d'un bit peut produire 510. Le masque corrigé vaut 1. Les lectures volatiles et leur ordre sont conservés.
+
+Le contrôle impose la concordance des branches, des adresses, des registres, des largeurs et de la sélection LLVM. Les formes ambiguës sont laissées intactes. La suite test_threshold.py fait partie du banc rapide sur SER5.

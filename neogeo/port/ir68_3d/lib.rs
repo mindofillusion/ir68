@@ -149,6 +149,7 @@ mod tests {
 pub mod rom24;
 pub mod flat_runs;
 pub mod near_cut;
+pub mod placement;
 pub mod projection_batch;
 #[cfg(not(target_arch = "m68k"))]
 pub mod vertex_plan;
@@ -287,6 +288,7 @@ pub mod hold;
 
 pub mod relight;
 
+mod span_step;
 pub mod solid;
 
 pub mod section;

@@ -5,6 +5,7 @@
 mod basis;
 #[cfg(test)]
 mod nearest;
+pub use ir68_3d::placement::{DepthRange, Placement, WorldPoint, WorldView};
 pub mod progress;
 pub mod resume;
 pub mod burst;

@@ -38,13 +38,16 @@ def rust():
 
 def compiler():
     sys.path[:0] = [str(CODEGEN), str(ROOT / "console")]
+    sys.path[:0] = [str(ROOT / "port"), str(ROOT / "port/ir68_fps/tools")]
     # Garder les suites qui exigent des objets préparés ou le kit différentiel à part.
     names = (
-        "determinant68 plane_uv68 address68 products68 literal_tables raytree68 returns68 scb_pairs68 scene_2d "
+        "determinant68 threshold strip_dispatch68 plane_uv68 address68 products68 "
+        "lekktor68 literal_tables raytree68 returns68 scb_pairs68 scene_2d "
         "selects stack_records stack_stores stack_words arrays68 branches68 elf68 masks68 "
-        "saturate68 compact68 mask_select68 truth68 motion68 ease68 audit68 sret68 display_words"
+        "saturate68 compact68 mask_select68 truth68 solid68 fixture motion68 ease68 audit68 sret68 display_words"
     )
     suite = unittest.defaultTestLoader.loadTestsFromNames(["test_" + n for n in names.split()])
+    suite.addTests(unittest.defaultTestLoader.loadTestsFromName("ir68_audio.test_audio"))
     result = unittest.TextTestRunner().run(suite)
     if not result.wasSuccessful():
         raise SystemExit(1)
