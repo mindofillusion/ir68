@@ -8,7 +8,7 @@ Ce module Rust `no_std` partage les produits entiers et la projection groupée d
 
 ## Déplacer un joueur sur une grille Q8
 
-Dans [Wolf3D-NeoGeo R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/main/src/game.rs), `motion` calcule le déplacement dans le repère du monde. Une case vaut 256 unités. Le jeu appelle ensuite [`contact::slide_body`](contact.rs) avec le centre du joueur, le déplacement signé, son rayon et deux fonctions fournies par le moteur.
+Dans [Wolf3D-NeoGeo R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/r31-ir68/src/game.rs), `motion` calcule le déplacement dans le repère du monde. Une case vaut 256 unités. Le jeu appelle ensuite [`contact::slide_body`](contact.rs) avec le centre du joueur, le déplacement signé, son rayon et deux fonctions fournies par le moteur.
 
 - `radius` lit les huit octets de la cellule et renvoie le rayon de son obstacle central. Zéro libère le centre. La R31 emploie 40, 48 ou 64 pour un obstacle et 48 pour le joueur. La somme atteint donc au plus 112, sous la limite de 128.
 - Le produit doit rester signé. Le test de distance compare des carrés en Q16. Ne pas ramener le produit en Q8. Le moteur appelle `ir68_3d::fixed::ir68_wide` avec deux composantes signées sur 16 bits.

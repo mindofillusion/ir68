@@ -72,4 +72,4 @@ Les [bancs Rust](tools/compile_bancs.py), les tests du compilateur et les script
 
 ## Contrôle vidéo après édition de liens
 
-Le [guide VRAM](port/ir68_codegen/vram68.md) présente le contrôle des écritures vers REG_VRAMRW dans un ELF 68000 et dans le démarrage brut, ainsi que ses limites.
+Le [guide VRAM](port/ir68_codegen/vram68.md) présente le contrôle des écritures vers REG_VRAMRW dans un ELF 68000 et dans le démarrage brut, ainsi que ses limites. Le [rapport de la P44](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/p44/docs/mesures/p44/vram32.json) illustre la répartition des 590 sites du programme et des deux sites de démarrage.
