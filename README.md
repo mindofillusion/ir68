@@ -16,7 +16,7 @@ Utiliser deux environnements Python distincts. Les commandes ci-dessous concerne
 ## Applications sur Neo Geo
 
 - [DOOM sur Neo Geo](https://github.com/mindofillusion/ir68-doom-neogeo) utilise IR68 pour le portage de Hangar (E1M1).
-- [Reconstruction de Phare 17 R28](neogeo/port/ir68_codegen/grille68.md#validation-de-la-reconstruction-sur-ser5) décrit les contrôles du moteur sur dix cartes sous Geolith. Le dépôt contient les composants communs et leur documentation. Les sources propres au jeu, les cartouches et le BIOS restent externes.
+- [Wolf3D-NeoGeo](https://github.com/mindofillusion/Wolf3D-NeoGeo) propose les dix cartes de l’épisode shareware de Wolfenstein 3D sur Neo Geo MVS. La [version R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/releases/tag/r31) contient la ROM et le kit d’importation. Le [bilan de reconstruction R28](neogeo/port/ir68_codegen/grille68.md#validation-de-la-reconstruction-sur-ser5) documente la validation du compilateur.
 
 ## IR68 23 · Compilation de routines
 

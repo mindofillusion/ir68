@@ -67,7 +67,9 @@ Le chargeur résout les références. Le cœur CPU exécute ensuite le code des 
 
 ## Partie complète sous Geolith
 
-Sur SER5, la cartouche privée **Phare 17 R28** a démarré avec le BIOS MVS et ses réglages d’origine. Un pilote a lu l’état de jeu pour choisir les commandes. Une seconde exécution a relu uniquement les entrées enregistrées. Les dix cartes ont été franchies dans l’ordre 1, 10, 2, 3, 4, 5, 6, 7, 8 et 9. La victoire a été atteinte avec 29 800 points et deux continuations.
+Sur SER5, la cartouche **[Wolf3D-NeoGeo](https://github.com/mindofillusion/Wolf3D-NeoGeo) R28** a démarré avec le BIOS MVS et ses réglages d’origine. Un pilote a lu l’état de jeu pour choisir les commandes. Une seconde exécution a relu uniquement les entrées enregistrées. Les dix cartes ont été franchies dans l’ordre 1, 10, 2, 3, 4, 5, 6, 7, 8 et 9. La victoire a été atteinte avec 29 800 points et deux continuations.
+
+Les chiffres de cette section concernent la R28. La [publication R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/releases/tag/r31) fournit la cartouche et le kit. Les [mesures de la R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/main/docs/Validation.md) couvrent aussi les couloirs et la visibilité des objets.
 
 La séquence de 67 761 pas après démarrage a donné 45 transitions identiques, 26 435 relevés identiques et 43 captures identiques octet par octet. Les compteurs d’erreur et de débordement du cœur instrumenté sont restés à zéro. Une troisième exécution a prolongé la victoire jusqu’à la saisie des initiales et au classement. Après une réinitialisation de la borne émulée, le score et les initiales étaient conservés. Le test ne couvre pas une fermeture de l’émulateur ni la restauration d’une sauvegarde depuis le disque.
 
