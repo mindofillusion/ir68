@@ -1,0 +1,2 @@
+# Options de compilation partagees. Aucun lancement automatique.
+common=(--cfg ir68_frontier --target m68k-unknown-linux-gnu -Ctarget-cpu=M68000 -Crelocation-model=static -Copt-level=s -Ccode-model=large -Cpanic=abort -Coverflow-checks=off -Ccodegen-units=1 --crate-type=rlib --edition=2021 --extern core="$IR68_KIT/lab/IR68/libcore-m68k.rmeta" --extern compiler_builtins="$IR68_KIT/lab/IR68/libcompiler_builtins-m68k.rmeta" -L "dependency=$IR68_KIT/lab/IR68")

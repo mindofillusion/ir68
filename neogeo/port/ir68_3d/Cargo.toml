@@ -1,0 +1,9 @@
+[package]
+name = "ir68_3d"
+version = "0.1.0"
+edition = "2021"
+[lib]
+path = "lib.rs"
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ir68_frontier)', 'cfg(ir68_batch)'] }
+

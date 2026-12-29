@@ -1,0 +1,30 @@
+[package]
+name = "ir68_2d"
+version = "0.28.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ir68_3d = { path = "../ir68_3d" }
+ir68_portal = { path = "cargo/portal" }
+ir68_fps = { path = "cargo/fps" }
+pad68 = { path = "../pad68" }
+audio68 = { path = "../audio68" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+codegen-units = 1
+
+[workspace]
+members = ["cargo/fps", "cargo/portal"]
+
+[[example]]
+name="scene"
+path="examples/scene.rs"
+crate-type=["rlib"]
+
+[[example]]
+name="rom24"
+path="examples/rom24.rs"
+crate-type=["rlib"]
