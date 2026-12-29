@@ -231,6 +231,7 @@ pub mod space;
 pub mod budget;
 pub mod mask16;
 pub mod planes;
+pub mod plane_uv;
 pub mod fill;
 
 pub mod fixmap;

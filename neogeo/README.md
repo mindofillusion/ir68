@@ -25,6 +25,8 @@ Le [banc de rendu MC68000](port/ir68_codegen/rendu68.md) décrit les corrections
 
 Le [guide du moteur sur grille](port/ir68_codegen/grille68.md) relie les interfaces Rust de la couche FIX, des parois, du jeu et du classement aux contrôles de génération MC68000.
 
+Pour les textures de 64 × 64 texels, [le guide UV64](port/ir68_codegen/plane_uv68.md) explique comment préparer les coefficients en Rust et produire les macros MC68000 avec `--uv64`. Il indique aussi quand revenir au calcul direct si le reflet ne peut pas être représenté exactement.
+
 ## Sources communes
 
 | Répertoire | Contenu |

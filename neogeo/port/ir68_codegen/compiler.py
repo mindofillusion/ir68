@@ -316,6 +316,7 @@ def check_link(obj):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--uv64", action="store_true", help="Émettre les macros MC68000 de lecture UV64 à côté de l’objet")
     p.add_argument('--word-guards',action='store_true',help="Contrôler les mots volatils et les booléens du profil LLVM 19")
     p.add_argument('--no-register-cache',action='store_true',help='Désactiver le cache de registres et les optimisations de produits signés')
     p.add_argument('--no-orientation',action='store_true',help="Conserver le calcul d'orientation de rustc")
@@ -354,6 +355,9 @@ if __name__=='__main__':
         report=optimize(ll,obj,a.out,a.ram,not a.no_register_cache,not a.no_dbra,a.pair_asm,a.pair_mode,not a.no_orientation,any('ir68_3d' in arg for arg in a.args),uses_2d=scene_2d('',a.args),branch_mode=a.branches,sret_libs=a.sret_rlib,require_sret=a.require_sret,word_guards=a.word_guards)
         from present68 import emit
         emit(ll.read_text(),a.out)
+        if a.uv64:
+            from plane_uv68 import macros
+            a.out.with_suffix(".uv64.inc").write_text(macros())
         print(a.out,len(report),'fonctions spécialisées')
         if a.check_link:
             layout=check_link(a.out)
