@@ -487,7 +487,44 @@ Le résultat zéro signale une recherche infructueuse. Le code appelant décide 
 
 Le test `ready_masks` compare le résultat à un parcours de référence pour les 128 masques de possession, 128 masques de disponibilité, sept positions et deux sens. Les tests de bord contrôlent aussi les tableaux vides, les indices invalides et le plafond de seize emplacements avec la mêlée.
 
-## Analyser la cadence sur le PC
+## Répartir deux pages entre les retours verticaux
+
+Le module [cadence](cadence.rs) est optionnel. Il sert aux moteurs qui alternent des pas de simulation de deux et trois retours verticaux. Le profil de référence utilise 264 lignes et 64 rayons. Il faut mesurer la marge du moteur avant de réutiliser son seuil de 189 lignes sur une autre scène.
+
+Au premier retour vertical, si la page principale est prête, appeler `cadence::schedule(previous, presented, line)`. Passer la durée du **pas précédent**, 0 si sa dernière bascule a été annulée ou 1 si elle a eu lieu, puis la ligne où le calcul principal s'est terminé.
+
+| Résultat | Action du moteur |
+|---|---|
+| `NOW` | Présenter la page prête. Une bascule annulée au pas précédent rend cette action prioritaire. |
+| `IRQ` | Confier la bascule au retour vertical prévu et préparer les intersections en RAM. |
+| `WAIT` | Conserver la principale prête et renoncer à la vue intermédiaire tardive du pas court. |
+
+`cadence::release_tick(previous)` donne le retour vertical prévu pour la libération de la page, compté depuis le début du pas. Le moteur doit attendre la confirmation effective de la bascule avant toute écriture dans cette page en VRAM. Il doit aussi vérifier les axes avant de présenter une vue anticipée. Une vue devenue fausse peut être recalculée si le budget restant le permet. Cette opération ne doit jamais rejouer la simulation, les collisions ou les actions.
+
+### Repérer les à-coups
+
+Sur l'hôte, `Intervals` dans [frame_pacing.rs](tools/frame_pacing.rs) complète `Window`. Utiliser une instance par signal, par exemple une pour les pages présentées et une pour les changements de pixels. Appeler `observe` à chaque intervalle vidéo et `interrupt` lors d'une pause, d'une coupure ou d'un chargement. Les totaux sont conservés entre segments. L'intervalle incomplet est abandonné.
+
+~~~rust
+mod frame_pacing;
+use frame_pacing::Intervals;
+
+fn main() {
+    let mut gaps = Intervals::default();
+    for flip in [true, false, false, true] {
+        gaps.observe(flip);
+    }
+    assert_eq!((gaps.samples, gaps.max_gap, gaps.over_two), (1, 3, 1));
+    gaps.interrupt();
+    assert_eq!(gaps.observe(true), None);
+}
+~~~
+
+À 15 625 / 264 Hz, une image tous les deux balayages donne 29,59 images/s. Une fenêtre de 59 intervalles contenant 30 présentations satisfait le seuil moyen et peut encore contenir une attente de trois balayages, soit 50,69 ms. Rapporter séparément les fenêtres sous le seuil, les intervalles longs et les changements visibles. Une page identique peut être présentée pendant une immobilité.
+
+Le seuil de 189 lignes est un réglage du profil P43. Pour un autre jeu, mesurer séparément le temps de préparation des intersections, le délai de libération de la page et la fin des écritures. Les fonctions de planification ne pilotent ni les interruptions ni la VRAM.
+
+## Analyser la cadence sur hôte
 
 `tools/frame_pacing.rs` est un module Rust pour les tests sur l'hôte. Il se compile séparément, sans coût dans la cartouche. La méthode `Window::push` reçoit une observation par intervalle vidéo. On lui indique si le compteur de simulation a progressé, si la position ou l'orientation a changé et si au moins un pixel affiché a changé. Elle renvoie les trois comptes dès que la fenêtre est pleine. Utiliser une nouvelle fenêtre à chaque coupure, changement de niveau ou chargement.
 

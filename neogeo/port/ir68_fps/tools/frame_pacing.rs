@@ -111,3 +111,63 @@ mod tests {
     fn zero_rejected() { Window::new(0); }
 }
 
+/// Intervalles observés entre deux présentations dans un même segment.
+/// Le préfixe et le suffixe incomplets ne comptent jamais comme des images.
+/// Appeler interrupt() sur une pause, une coupure de capture ou un chargement.
+#[derive(Default, Debug)]
+pub struct Intervals {
+    pending: Option<u64>,
+    pub samples: u64,
+    pub max_gap: u64,
+    pub over_two: u64,
+    pub over_three: u64,
+}
+
+impl Intervals {
+    pub fn interrupt(&mut self) { self.pending = None; }
+    pub fn observe(&mut self, changed: bool) -> Option<u64> {
+        let span = self.pending.map(|n| n + 1);
+        if !changed {
+            self.pending = span;
+            return None;
+        }
+        self.pending = Some(0);
+        let n = span?;
+        self.samples += 1;
+        self.max_gap = self.max_gap.max(n);
+        self.over_two += u64::from(n > 2);
+        self.over_three += u64::from(n > 3);
+        Some(n)
+    }
+}
+
+#[cfg(test)]
+mod interval_tests {
+    use super::*;
+    #[test]
+    fn ignore_incomplete_segments() {
+        let mut gaps = Intervals::default();
+        for _ in 0..15 { assert_eq!(gaps.observe(false),None); }
+        assert_eq!(gaps.observe(true),None);
+        gaps.observe(false);
+        gaps.interrupt();
+        assert_eq!(gaps.observe(true),None);
+        assert_eq!(gaps.samples,0);
+    }
+    #[test]
+    fn complete_intervals() {
+        let mut gaps=Intervals::default();
+        gaps.observe(true);
+        for n in 1..=4 {
+            for _ in 1..n { gaps.observe(false); }
+            assert_eq!(gaps.observe(true),Some(n));
+        }
+        assert_eq!((gaps.samples,gaps.max_gap,gaps.over_two,gaps.over_three),(4,4,2,1));
+    }
+    #[test]
+    fn two_refreshes_are_below_thirty() {
+        let clock=Clock::NEO_GEO;
+        assert!(clock.below(1,2,30));
+        assert!(!clock.below(30,59,30));
+    }
+}
