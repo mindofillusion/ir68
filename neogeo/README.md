@@ -53,6 +53,10 @@ Pour les textures de 64 × 64 texels, [le guide UV64](port/ir68_codegen/plane_uv
 | Défilement et mouvements | [Carte et parallaxe](port/ir68_codegen/scroll68.md), [phase Q15](port/ir68_codegen/phase68.md), [pistes](port/ir68_codegen/motion68.md), [courbes](port/ir68_codegen/ease68.md) |
 | Vidéo et bibliothèques | [Compactage](port/ir68_codegen/compact68.md), [réservations et audit](port/ir68_codegen/slots68.md), [retours de pile](port/ir68_codegen/sret68.md) |
 
+## Déterminant à vecteur constant
+
+Le [générateur Python](port/ir68_codegen/determinant68.py) produit du GNU as pour le MC68000. Par exemple, `determinant68(2, 1, x_offset=0, y_offset=2, ray_limit=4096)` dépose `2 × ry − rx` dans D1.L. Les deux mots signés sont lus à partir de A6. L’appelant garantit la borne sur la norme du rayon. D0 et les indicateurs sont modifiés. Ce générateur est à appeler explicitement.
+
 ## Validation
 
 Le [guide du moteur sur grille](port/ir68_codegen/grille68.md#validation-de-la-reconstruction-sur-ser5) donne les résultats de la campagne Geolith. Les essais de la scène et du jeu ont des périmètres différents. Les chiffres de taille de code ne mesurent pas la cadence sur une console physique.
