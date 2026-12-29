@@ -147,8 +147,8 @@ def install(obj, symbol, code, sites):
 
 
 KNOWN = {
-    "libir68_2d.rlib": "6acc24a49713bd09dfbe5e52d3b2719d1d13aa7f1511fea8f9458e1ad196daa9",
-    "libir68_3d.rlib": "f9ddfd786e8dc6f3889a75201b5a06fa90ac0ace4a4510f9fd6371a00c3a820a",
+    "libir68_2d.rlib": "c950127b0c8d5ba778d57c21968d9b79b1537402fa767eba0035af231c1748ec",
+    "libir68_3d.rlib": "22274c1fbf9b11a94f286ff22ce9632663c804be36bf569c3699a8374a7250b0",
 }
 
 
