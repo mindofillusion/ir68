@@ -51,7 +51,7 @@ Le banc rapide couvre 715 tests Rust et 158 tests Python du compilateur. Sur les
 
 La reconstruction de [Wolf3D-NeoGeo](https://github.com/mindofillusion/Wolf3D-NeoGeo) en révision R28 utilise les archives de scène recompilées, les copies 2D et 3D préparées et la bibliothèque d’arcade. Les routines Rust génériques peuvent être intégrées au code appelant. La liaison élimine les sections inutilisées. Les noyaux et le pont assembleur, l’adaptateur du jeu et les ressources privées restent nécessaires. Le démarrage et le programme MC68000 sont remplacés dans une copie de la cartouche. La table des angles et la projection régénérées sont identiques aux originales. Les réglages MVS, les niveaux, les graphismes et le son de la cartouche sont conservés.
 
-Les chiffres de cette section concernent la R28. La [publication R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/releases/tag/r31) fournit la cartouche et le kit. Les [mesures de la R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/main/docs/Validation.md) couvrent aussi les couloirs et la visibilité des objets.
+Les chiffres de cette section concernent la R28. La [publication R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/releases/tag/r31) fournit la cartouche et le kit. Les [mesures de la R31](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/r31-ir68/docs/Validation.md) couvrent aussi les couloirs et la visibilité des objets.
 
 | Mesure | R28 de référence | Reconstruction |
 | --- | ---: | ---: |

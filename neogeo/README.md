@@ -69,3 +69,7 @@ Le [générateur Python](port/ir68_codegen/determinant68.py) produit du GNU as p
 Le [guide du moteur sur grille](port/ir68_codegen/grille68.md#validation-de-la-reconstruction-sur-ser5) donne les résultats de la campagne Geolith. Les essais de la scène et du jeu ont des périmètres différents. Les chiffres de taille de code ne mesurent pas la cadence sur une console physique.
 
 Les [bancs Rust](tools/compile_bancs.py), les tests du compilateur et les scripts de validation sont fournis pour documenter les contrôles. Les lanceurs de l’atelier sont réservés au SSD de SER5 et gardent leurs vérifications de machine et de verrou. Les émulateurs et leurs dépendances ne sont pas distribués avec les sources.
+
+## Contrôle vidéo après édition de liens
+
+Le [guide VRAM](port/ir68_codegen/vram68.md) présente le contrôle des écritures vers REG_VRAMRW dans un ELF 68000 et dans le démarrage brut, ainsi que ses limites. Le [rapport de la P44](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/p44/docs/mesures/p44/vram32.json) illustre la répartition des 590 sites du programme et des deux sites de démarrage.
