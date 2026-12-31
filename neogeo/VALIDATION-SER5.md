@@ -10,6 +10,14 @@
 
 Le décompte indépendant des 60 lignes de résultats Rust donne 746 succès. Chaque ligne indique zéro échec, zéro test ignoré et zéro test filtré. La suite Python a terminé avec `OK`. Le résultat reproduit les effectifs du [banc de développement du 30 décembre](NEOGEO-LECTURES.md#validation-du-30-décembre-2026).
 
+## Vérification complémentaire avec Pixel Dungeon M200
+
+Le 31 décembre 2026, deux reconstructions depuis les dépôts publics ont chacune réussi 281 scénarios Geolith sur le SER5, dont 16 parcours complets. Ces essais s’ajoutent au banc rapide de 952 tests. Les 1 834 captures de chaque série correspondent à celles de M200.
+
+La révision 73d962b reproduit les trois ROM publiées à l’octet près. Avec 4eab496, deux octets par ROM changent dans les masques de la file Z80. Reprendre uniquement le pilote d’origine rétablit les trois empreintes. La compilation supplémentaire de 7ea45fa conserve les empreintes obtenues avec 4eab496.
+
+Voir le [rapport de comparaison et les empreintes](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/c23bad5d473fb37107883aa354b1ffab2edb9f1f/Validation/Reconstruction-M200.md) et le [script de reconstruction](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/c23bad5d473fb37107883aa354b1ffab2edb9f1f/rebuild-public.sh).
+
 ## Reproduire la préparation
 
 Sur le poste de compilation Linux x86_64, avec le [kit externe](README.md#préparer-une-scène) configuré dans `IR68_KIT`, utiliser Rust 1.85.1 et LLVM 19. Les commandes suivantes isolent les fichiers suivis par Git des fichiers produits par les scripts.
