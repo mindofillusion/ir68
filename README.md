@@ -6,6 +6,8 @@ IR68 compile du Rust `no_std` et de l’IR LLVM pour le Motorola 68000 de la Neo
 
 ## Choisir un point de départ
 
+[Installer la chaîne Neo Geo sans kit privé sur Debian 13 amd64](neogeo/DEBIAN.md)
+
 [Validation de la chaîne Neo Geo sur le SER5](neogeo/VALIDATION-SER5.md) · 952 tests réussis depuis un clone propre du dépôt public le 31 décembre 2026.
 
 | Objectif | Point d’entrée | Environnement validé |

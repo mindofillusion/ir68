@@ -10,6 +10,8 @@ Avec LLVM 19, utiliser `--word-guards` pour contrôler les lectures absolues de 
 
 ## Préparer une scène
 
+Sur Debian 13 amd64, la [procédure sans kit privé](DEBIAN.md) génère les métadonnées Rust m68k et prépare VASM à partir de dépendances publiques. Pour ce profil, utiliser les commandes du guide Debian. Les chemins ci-dessous décrivent l’environnement historique.
+
 Depuis la racine du dépôt, entrer dans `neogeo/`. Tous les chemins des guides de cette section partent de ce répertoire. Utiliser un environnement Python distinct de celui d’IR68 23.
 
 ```bash
