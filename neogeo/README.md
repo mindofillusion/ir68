@@ -44,7 +44,7 @@ Pour les textures de 64 × 64 texels, [le guide UV64](port/ir68_codegen/plane_uv
 | [ir68_fps](port/ir68_fps) et [ir68_portal](port/ir68_portal) | Grilles, visibilité, murs et parallaxe |
 | [ir68_arcade](port/ir68_arcade/lib.rs) | Horloge 16 bits, crédits, initiales, classement et cycle de démonstration |
 | [Outils de borne](BORNE.md) et [ir68_audio](port/ir68_audio/README.md) | Projection, conversion IMF et pilote YM2610 |
-| [audio68](port/audio68) et [pad68](port/pad68) | Audio et entrées |
+| [audio68](port/audio68) et [pad68](port/pad68) | [Musique interactive et jalons](port/audio68/Interactif.md), effets sonores et entrées |
 | [ir68_beam](port/ir68_beam), [ir68_checkpoint](port/ir68_checkpoint), [ir68_guide](port/ir68_guide), [ir68_motion](port/ir68_motion), [ir68_race](port/ir68_race), [ir68_traffic](port/ir68_traffic) et [ir68_tube](port/ir68_tube) | Tracés, progression, course et conduite |
 
 ## Adresses et liaison 68000

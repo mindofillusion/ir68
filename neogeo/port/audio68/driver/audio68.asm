@@ -191,6 +191,15 @@ no_msg:
     ei
     reti
 apply:
+    IF DEFINED INTERACTIVE
+    cp 64
+    jp z,disarm_event
+    cp 25
+    jr c,standard_cmd
+    cp 32
+    jp c,arm_music
+standard_cmd:
+    ENDIF
     cp 16
     ret c
     cp 18
@@ -198,7 +207,11 @@ apply:
     cp 18
     jr z,pause_track
     cp 19
+    IF DEFINED INTERACTIVE
+    jp z,unpause_music
+    ELSE
     jr z,resume_track
+    ENDIF
     cp 20
     jr z,stop_track
     cp 21
@@ -239,6 +252,11 @@ start_track:
 select_song:
     cp (music_end-music)/256
     ret nc
+    IF DEFINED INTERACTIVE
+    push af
+    call reset_music
+    pop af
+    ENDIF
     ld (songid),a
     xor a
     ld (position),a
@@ -250,9 +268,22 @@ resume_track:
     ld (playing),a
     ret
 stop_track:
+    IF DEFINED INTERACTIVE
+    call reset_music
+    ENDIF
     xor a
     ld (position),a
+    IF DEFINED INTERACTIVE
+    ld (playing),a
+    jp mute_song
+    ENDIF
 pause_track:
+    IF DEFINED INTERACTIVE
+    ld a,(playing)
+    or a
+    ret z
+    ld (music_paused),a
+    ENDIF
     xor a
     ld (playing),a
     jp mute_song
@@ -342,6 +373,12 @@ seq:
     ld (remain),a
     ret
 next_step:
+    IF DEFINED INTERACTIVE
+    call dispatch_music
+    ld a,(playing)
+    or a
+    ret z
+    ENDIF
     ld a,(position)
     ld l,a
     add a,8
@@ -358,6 +395,14 @@ next_step:
     ld b,2
     ld e,9
     call tone
+    IF DEFINED INTERACTIVE
+    ld a,(ties)
+    bit 2,a
+    jr z,normal_fm
+    srl d
+    jr no_fm
+normal_fm:
+    ENDIF
     ld bc,02801h
     call key_fm
     srl d
@@ -400,6 +445,19 @@ percussion:
 tone:
     srl d
     jr nc,silent
+    IF DEFINED INTERACTIVE
+    ld a,(ties)
+    bit 0,e
+    jr z,lead_tie
+    rrca
+lead_tie:
+    bit 0,a
+    jr z,new_tone
+    inc hl
+    inc hl
+    ret
+new_tone:
+    ENDIF
     ld a,(hl)
     inc hl
     or (hl)
@@ -492,6 +550,11 @@ set_len:
     ld a,(tracks)
     bit 2,a
     jp z,layer_end
+    IF DEFINED INTERACTIVE
+    ld a,(ties)
+    bit 2,a
+    jp nz,layer_end
+    ENDIF
     call release_ext
     inc l
     ld a,(hl)

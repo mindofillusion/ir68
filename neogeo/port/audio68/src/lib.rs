@@ -3,6 +3,7 @@
 #![no_std]
 #[cfg(not(target_arch = "m68k"))]
 extern crate std;
+pub mod interactive;
 #[cfg(not(target_arch = "m68k"))]
 pub mod score;
 
@@ -92,7 +93,7 @@ fn rank(c: u8) -> u8 {
         6
     } else if c == 22 {
         2
-    } else if c < 32 || c >= 96 {
+    } else if c < 32 || c == 64 || c >= 96 {
         5
     } else if c == 34 || c == 35 {
         4
@@ -137,12 +138,30 @@ impl Player {
         let mut i = 0usize;
         let mut worst = 0usize;
         let mut low = 255;
+        // Un changement de contexte ne doit pas migrer avant le départ
+        // d'une page. Ne fusionner que deux intentions consécutives.
+        if self.count != 0 && interactive::is_cue(c) {
+            // Invariant privé de la file, 1 <= count <= 8.
+            let tail = unsafe { self.queue.get_unchecked_mut(self.count as usize - 1) };
+            if interactive::same_kind(*tail, c) {
+                *tail = c;
+                return Status::Replaced;
+            }
+        }
+        // Une page réinitialise les intentions dans le pilote. Conserver
+        // l'ordre de part et d'autre d'une commande interactive.
+        let page_barrier = c >= 96
+            && self
+                .queue
+                .iter()
+                .take(self.count as usize)
+                .any(|&v| interactive::is_cue(v));
         while i < (self.count as usize) {
             // Invariant privé : count <= 8.
             let slot = unsafe { self.queue.get_unchecked_mut(i) };
             let old = *slot;
             if ((36..=47).contains(&c) && (36..=47).contains(&old))
-                || (c >= 48 && c >> 4 == old >> 4)
+                || (c >= 48 && !page_barrier && c != 64 && old != 64 && c >> 4 == old >> 4)
                 || (c == old && ((32..=35).contains(&c) || c == 22))
             {
                 *slot = c;
@@ -338,8 +357,8 @@ pub mod samples;
 
 pub mod scene;
 
-pub mod voices;
 pub mod distance;
+pub mod voices;
 
 #[cfg(not(target_arch = "m68k"))]
 pub mod resample;
