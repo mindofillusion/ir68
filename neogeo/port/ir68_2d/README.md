@@ -4,6 +4,8 @@ Les modules [card](src/card.rs) et [directions](src/directions.rs) permettent de
 
 Bibliothèque Rust 2021 pour les jeux de plateforme et de tir sur Neo Geo. Le rendu cible 320 × 224 et des tuiles de 16 × 16. Le code de la bibliothèque interdit les blocs unsafe. Sur la cible, la simulation et les commandes graphiques n’utilisent ni tas ni calcul flottant. L’accès aux ports reste à la charge du pilote du jeu.
 
+[Partage de tuiles par page et transferts SCB1](tile_pages.md) décrit le dictionnaire exact, son coût en ROM programme et les routines de transfert pour le 68000.
+
 ## Placer un corps sur la grille
 
 `Body::spawn` reçoit le coin supérieur gauche en Q8 et les dimensions en pixels entiers non nuls. Le bord droit et le pied sont exclus. Un pixel vaut 256 unités et une case en vaut 4 096. Seules les cases solides et la sortie de grille interdisent le placement. Une pente ou une plateforme à sens unique se résout pendant le mouvement.

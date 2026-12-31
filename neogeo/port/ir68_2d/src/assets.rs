@@ -12,3 +12,6 @@ pub mod silhouette;
 #[path = "sprite_bank.rs"]
 mod sprite_bank;
 pub use sprite_bank::SpriteBank;
+
+#[path = "tile_pages.rs"]
+pub mod tile_pages;
