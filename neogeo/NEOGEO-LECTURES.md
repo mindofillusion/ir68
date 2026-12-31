@@ -6,6 +6,8 @@ Les chemins ci-dessous partent de `neogeo/`. Ces changements concernent la chaî
 
 ## Compilateur MC68000
 
+Le profil `--word-guards` couvre aussi une [lecture volatile avant BTST à indice variable](BTST-SER5.md). Le rapport décrit le cas Rust minimal, les limites de la détection et les essais AES et MVS.
+
 Avec le profil LLVM 19 et `--word-guards`, la passe [word_shift](port/ir68_codegen/width68.py) reconnaît une lecture volatile absolue i16 suivie de son extension à 32 bits puis d'un décalage gauche de 16. Le code machine d'origine pouvait lire deux mots. Sur 68000, le décalage conservait alors le mot voisin.
 
 ```rust

@@ -1,5 +1,7 @@
 # Validation du dépôt public sur SER5 · 31 décembre 2026
 
+Une [campagne complémentaire de 978 tests](BTST-SER5.md) couvre la correction BTST sur la branche issue de `51491c8`. Les résultats ci-dessous concernent la révision antérieure.
+
 **952 tests réussis sur 952, aucun échec et aucun test ignoré.** Le [commit public 2c82dcf](https://github.com/mindofillusion/ir68/tree/2c82dcf53a40c86b938e9ea56697a7883978d80e) a été cloné dans un dossier neuf. Le répertoire de travail était propre avant et après la compilation. Les sources du banc proviennent exclusivement du sous-arbre `neogeo/` de ce commit. Le kit de compilation et les dépendances d’exécution sont externes.
 
 | Suite | Exécution | Tests réussis |
