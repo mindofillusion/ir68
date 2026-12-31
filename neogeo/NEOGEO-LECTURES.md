@@ -50,6 +50,8 @@ La longueur de out détermine le nombre de cases, au plus 65 536. La file contie
 
 ## Validation du 30 décembre 2026
 
+Le [nouveau passage du 31 décembre sur le SER5](VALIDATION-SER5.md) a reproduit les 952 succès depuis un clone propre du dépôt public.
+
 Ces résultats portent sur les essais de développement avec [Pixel Dungeon M200](https://github.com/mindofillusion/pixel-dungeon-neogeo/releases/tag/M200). Le dépôt public intègre également la [file Z80 à 31 places](port/ir68_audio/README.md#rafales-de-bruitages-sur-z80), validée séparément. La file détermine combien de commandes peuvent attendre. La table de 29 effets détermine les sons sélectionnables.
 
 Sur le SSD du SER5 sous verrou partagé, le [banc rapide](tools/essais_ser5.py) a réussi 746 tests Rust répartis sur 60 exécutables et 206 tests Python. Compilation sur PC avec les scripts du dépôt. Le banc a utilisé Python 3.13, llvmlite 0.44, LLVM 19, vasm et les outils GNU m68k. Les premières exécutions ont révélé l'absence des assembleurs et de libsframe sur le banc temporaire. Après ajout local de ces dépendances, les suites complètes sont passées.

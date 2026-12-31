@@ -6,6 +6,8 @@ IR68 compile du Rust `no_std` et de l’IR LLVM pour le Motorola 68000 de la Neo
 
 ## Choisir un point de départ
 
+[Validation de la chaîne Neo Geo sur le SER5](neogeo/VALIDATION-SER5.md) · 952 tests réussis depuis un clone propre du dépôt public le 31 décembre 2026.
+
 | Objectif | Point d’entrée | Environnement validé |
 | --- | --- | --- |
 | Compiler une fonction et vérifier son budget de cycles | [IR68 23](ir23c.py) et [exemples LLVM](examples/ports.ll) | Python 3.14 et llvmlite 0.50.0 |

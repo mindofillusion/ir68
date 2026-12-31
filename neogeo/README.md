@@ -70,6 +70,8 @@ Le [générateur Python](port/ir68_codegen/determinant68.py) produit du GNU as p
 
 ## Validation
 
+Le [rapport du 31 décembre 2026](VALIDATION-SER5.md) détaille les 952 tests réussis sur le SER5 depuis un clone propre du dépôt public, avec les commandes de reproduction et les empreintes des archives.
+
 Le [guide du moteur sur grille](port/ir68_codegen/grille68.md#validation-de-la-reconstruction-sur-ser5) donne les résultats de la campagne Geolith. Les essais de la scène et du jeu ont des périmètres différents. Les chiffres de taille de code ne mesurent pas la cadence sur une console physique.
 
 Les [bancs Rust](tools/compile_bancs.py), les tests du compilateur et les scripts de validation sont fournis pour documenter les contrôles. Les lanceurs de l’atelier sont réservés au SSD de SER5 et gardent leurs vérifications de machine et de verrou. Les émulateurs et leurs dépendances ne sont pas distribués avec les sources.

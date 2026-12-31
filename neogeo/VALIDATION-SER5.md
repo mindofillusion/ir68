@@ -1,0 +1,62 @@
+# Validation du dépôt public sur SER5 · 31 décembre 2026
+
+**952 tests réussis sur 952, aucun échec et aucun test ignoré.** Le [commit public 2c82dcf](https://github.com/mindofillusion/ir68/tree/2c82dcf53a40c86b938e9ea56697a7883978d80e) a été cloné dans un dossier neuf. Le répertoire de travail était propre avant et après la compilation. Les sources du banc proviennent exclusivement du sous-arbre `neogeo/` de ce commit. Le kit de compilation et les dépendances d’exécution sont externes.
+
+| Suite | Exécution | Tests réussis |
+|---|---|---:|
+| Rust | 60 exécutables x86_64 distincts | 746 |
+| Python | Tests du compilateur, du conditionnement des cartouches et de l’audio | 206 |
+| **Total** | **Sortie du lanceur avec le code 0** | **952** |
+
+Le décompte indépendant des 60 lignes de résultats Rust donne 746 succès. Chaque ligne indique zéro échec, zéro test ignoré et zéro test filtré. La suite Python a terminé avec `OK`. Le résultat reproduit les effectifs du [banc de développement du 30 décembre](NEOGEO-LECTURES.md#validation-du-30-décembre-2026).
+
+## Reproduire la préparation
+
+Sur le poste de compilation Linux x86_64, avec le [kit externe](README.md#préparer-une-scène) configuré dans `IR68_KIT`, utiliser Rust 1.85.1 et LLVM 19. Les commandes suivantes isolent les fichiers suivis par Git des fichiers produits par les scripts.
+
+```bash
+set -euo pipefail
+git clone https://github.com/mindofillusion/ir68.git ir68-verification
+cd ir68-verification
+git checkout --detach 2c82dcf53a40c86b938e9ea56697a7883978d80e
+git status --porcelain
+work=$(mktemp -d)
+git archive HEAD:neogeo | tar -xf - -C "$work"
+cd "$work"
+source env.sh
+python3 -B tools/compile_bancs.py
+bash tools/compile_scene.sh
+```
+
+Le [banc Rust](tools/compile_bancs.py) compile les exécutables hôtes. Le [script de scène](tools/compile_scene.sh) prépare l’IR LLVM et l’assembleur m68k. Transférer les répertoires `port/`, `console/`, `tools/` et les deux archives de `build/` dans une copie temporaire neuve sur le SSD du SER5. Le SHA-256 du paquet transféré a été contrôlé avant extraction.
+
+| Archives reçues pour cette exécution | SHA-256 |
+|---|---|
+| `build/rust-ser5.tar.xz` | `01e4645c5d95ef8149f7257b3ba3b6cfa403ece342bdab6b45ace18be5f2386d` |
+| `build/scene-ser5.tar.gz` | `da4e7b7c7dbbee72df20c9fdf4d3d2bb64b842bba5574b0c159f110d31169476` |
+
+Ces empreintes identifient les archives de cette session. Les dates intégrées aux archives peuvent varier entre deux compilations.
+
+## Exécution sur le SER5
+
+Le [lanceur](tools/essais_ser5.py) vérifie la machine et le répertoire temporaire. Cette exécution a utilisé Python 3.13.5, llvmlite 0.44.0, les binutils GNU m68k et VASM. Dans le répertoire de la copie, les dépendances externes ont été regroupées sous `runtime/`.
+
+```bash
+export PATH="$PWD/runtime:$PATH"
+export PYTHONPATH="$PWD/runtime"
+export LD_LIBRARY_PATH="$PWD/runtime"
+export IR68_VASM="$PWD/runtime/vasmm68k_mot"
+export TMPDIR="$PWD/build" XDG_CACHE_HOME="$PWD/build/cache"
+flock -w 1800 "$HOME/neo-atelier-temp/.vgr-essais.lock" python3 -B tools/essais_ser5.py
+```
+
+Extrait du résultat du lanceur, avec la ligne de progression omise.
+
+```text
+Rust, 60 exécutables, 746 tests réussis
+Ran 206 tests in 0.744s
+
+OK
+```
+
+Les 0,744 seconde concernent uniquement la suite Python. Le banc couvre notamment la [lecture volatile répétée](port/ir68_codegen/test_display_words.py), les [cartes synthétiques](port/ir68_2d/src/card.rs), les [chemins](port/ir68_2d/src/directions.rs), les [identifiants P1](console/test_packneo.py) et les [tables d’effets](port/ir68_audio/test_audio.py). Les tests Rust s’exécutent sur le processeur du SER5. Cette campagne ne couvre ni les essais Geolith des jeux, ni le banc C de rafales Z80, ni les suites différentielles de rendu 3D, ni une console physique.
