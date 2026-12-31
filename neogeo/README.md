@@ -4,6 +4,10 @@ Cette chaîne compile des scènes Rust `no_std` pour le MC68000, contrôle les o
 
 **Développement avec l’IA Codex, l’agent de programmation d’OpenAI.** Sous la direction de [mindofillusion](https://github.com/mindofillusion), Codex a développé le compilateur IR68 et les bibliothèques Rust pour Neo Geo. L’intégration du moteur sur grille R28 a été réalisée avec Codex basé sur GPT‑6.
 
+## Lectures volatiles et outils de jeu
+
+Avec LLVM 19, utiliser `--word-guards` pour contrôler les lectures absolues de 16 bits suivies d’un décalage. Le [guide technique](NEOGEO-LECTURES.md) détaille les cas corrigés et les avertissements à examiner. Il présente aussi les modules Rust `card` et `directions`, le contrôle de l’identifiant P1 et la préparation de M1 et V1.
+
 ## Préparer une scène
 
 Depuis la racine du dépôt, entrer dans `neogeo/`. Tous les chemins des guides de cette section partent de ce répertoire. Utiliser un environnement Python distinct de celui d’IR68 23.

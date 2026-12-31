@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from ir68_audio import arrange, encode_pcm, fm
+from ir68_audio import arrange, encode_pcm, effect_bank, fm
 from ir68_audio.percussion import delta_b
 
 
@@ -11,6 +11,23 @@ def data(*events):
 
 
 class Conversion(unittest.TestCase):
+    def test_effect_bank(self):
+        source = bytearray([85]) * 4096
+        m1, v1 = effect_bank(source, [bytes(512)] + [bytes(256)] * 28)
+        self.assertEqual(len(v1), 30 * 256)
+        self.assertEqual(struct.unpack_from('<HH', m1, 0x740), (0, 1))
+        self.assertEqual(struct.unpack_from('<HH', m1, 0x740 + 28 * 4), (29, 29))
+        self.assertEqual(m1[0x7b4:], source[0x7b4:])
+        self.assertEqual(source, bytes([85]) * 4096)
+        m1, v1 = effect_bank(b'', [bytes(0x80000)])
+        self.assertEqual(m1[0x740:0x744], b'\x00\x00\xff\x07')
+        self.assertEqual(len(m1), 0x800)
+
+    def test_bad_effects(self):
+        for blocks in ([b''], [bytes(255)], [bytes(256)] * 30, [bytes(0x80100)]):
+            with self.assertRaises(ValueError):
+                effect_bank(b'', blocks)
+
     def test_format(self):
         for buf in (b"", b"123", bytes(4)):
             with self.assertRaises(ValueError):

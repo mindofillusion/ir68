@@ -27,7 +27,16 @@ def padded(f,n):
     b=Path(f).read_bytes()
     need(0<len(b)<=n,f)
     return b.ljust(n,b'\0')
-def main():
+def game_id(raw, expected=None):
+    """Identifiant de P1 avant permutation des octets du conteneur."""
+    need(len(raw)>=0x10a and raw[0x100:0x108]==b'NEO-GEO\0','en-tête P1')
+    value=struct.unpack_from('>H',raw,0x108)[0]
+    if expected is not None:
+        need(type(expected) is int and 0<=expected<=65535,'identifiant hors limites')
+        need(value==expected,'identifiant P1 différent de celui demandé')
+    return value
+
+def main(*,expected_id=None,title=None):
     from garde68 import check
     if Path("ir68demo.s").exists():check(Path("ir68demo.s"))
     data,m=link(Path('ir68demo.o').read_bytes())
@@ -47,12 +56,18 @@ def main():
     need(len(s)==131072 and len(c)==1048576,'dimensions S/C')
     parts=[p,s,padded('m1.bin',131072),padded('v1.bin',1048576),b'',c]
     header=bytearray(4096);header[:4]=b'NEO\1'
-    struct.pack_into('<10I',header,4,*map(len,parts),2026,1,0,0x729)
-    title=sys.argv[1].encode('ascii')
+    struct.pack_into('<10I',header,4,*map(len,parts),2026,1,0,game_id(raw,expected_id))
+    title=(sys.argv[1] if title is None else title).encode('ascii')
     need(1<=len(title)<=30,'titre')
     header[44:44+len(title)]=title
     header[77:81]=b'IR68'
     cart=bytes(header)+b''.join(parts)
     Path('demo.neo').write_bytes(cart)
     print('Cartouche',len(cart),'octets,',len(data),'octets compilés,',m['ram'],'octets RAM,',m['relocalisations'],'relocalisations',hashlib.sha256(cart).hexdigest())
-if __name__=='__main__':main()
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('title')
+    parser.add_argument('--expect-id',type=lambda x:int(x,0))
+    args=parser.parse_args()
+    main(expected_id=args.expect_id,title=args.title)

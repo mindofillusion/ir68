@@ -28,6 +28,18 @@ Assembler `ym2610.asm` avec Pasmo en mode binaire. Garder le pilote sous 0x700 o
 
 Les commandes 32 à 60 sélectionnent 29 effets. Écrire à 0x740 quatre octets par effet, début et fin incluse en blocs de 256 octets, deux mots de poids faible en premier. Les effets d’indices 4 à 6 et 16 utilisent les deux voix prioritaires. Les quatre autres voix restent indépendantes. `encode_pcm` reçoit du PCM mono non signé à 7 042 Hz. Réserver la première moitié de V1 aux effets ADPCM-A, la seconde aux frappes ADPCM-B à partir de 0x80000. Le jeu doit borner le nombre de commandes et initialiser les entrées utilisées.
 
+## Préparer la banque ADPCM-A
+
+Depuis le répertoire `port/`, préparer le pilote Z80 avec sa table réservée puis fournir les échantillons encodés dans l’ordre des commandes.
+
+```python
+from ir68_audio import effect_bank, encode_pcm
+
+m1, v1 = effect_bank(pilote, (encode_pcm(pcm) for pcm in bruitages))
+```
+
+Le [guide des cartouches et des effets](../../NEOGEO-LECTURES.md#cartouche-et-effets) précise les limites de taille, l’alignement et les contrôles. Les 29 entrées du catalogue peuvent être sollicitées plusieurs fois dans une même rafale.
+
 ## Rafales de bruitages sur Z80
 
 Le gestionnaire NMI enfile chaque commande d’effet en RAM de 0xFA00 à 0xFA1F. Le timer B lit la file dans l’ordre d’arrivée. La constante `fx_mask` vaut 31 pour les deux indices. Les 32 cases laissent 31 places utiles car une position est réservée pour reconnaître une file pleine. Le pilote précédent utilisait sept places utiles. Réserver les 32 octets lors d’une intégration avec un autre programme Z80.

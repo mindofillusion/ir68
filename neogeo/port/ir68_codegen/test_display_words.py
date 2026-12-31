@@ -7,6 +7,40 @@ from present68 import GENERATED, emit, transfer
 
 
 class Guard(unittest.TestCase):
+    def test_two_volatile_reads(self):
+        asm = """double:
+ move.l #1049120, %a0
+ move.w (%a0), %d1
+ and.l #65535, %d1
+ moveq #16, %d2
+ move.l $100220, %d0
+ lsl.l %d2, %d0
+ or.l %d1, %d0
+.Lfunc_end0:
+"""
+        ir = """define i32 @double() {
+  %0 = load volatile i16, ptr inttoptr (i32 1049120 to ptr), align 32
+  %1 = load volatile i16, ptr inttoptr (i32 1049120 to ptr), align 32
+  %b = zext i16 %1 to i32
+  %c = shl nuw i32 %b, 16
+  %d = zext i16 %0 to i32
+  %e = or i32 %c, %d
+  ret i32 %e
+}
+"""
+        fixed, hits = word_shift(asm, ir)
+        self.assertEqual(hits, [['double','0x100220']])
+        self.assertEqual(fixed, asm.replace('move.l $','move.w $'))
+        self.assertEqual(word_shift(fixed, ir), (fixed, []))
+        for other in ('i32', 'float', 'i8'):
+            mixed = ir.replace('volatile i16', 'volatile ' + other, 1)
+            diagnostics = []
+            self.assertEqual(word_shift(asm, mixed, diagnostics), (asm, []))
+            self.assertEqual(diagnostics[0][:2], ['double', '0x100220'])
+        for bad in (ir.replace('volatile ', '', 1), ir.replace('shl nuw', 'lshr'),
+                    ir.replace('  ret', '  %x = load i32, ptr %p\n  ret')):
+            self.assertEqual(word_shift(asm, bad), (asm, []))
+
     def test_word(self):
         asm = "probe:\n moveq #16, %d1\n move.l $100000, %d0\n lsl.l %d1, %d0\n.Lfunc_end0:\n"
         ir = """define i32 @probe() {
