@@ -36,4 +36,6 @@ SHA-256 attendu de l’archive Linux du 31 décembre 2026, `d08bb418a5ac4607dc51
 
 ## Vérification
 
+Le [bilan de Pixel Dungeon M200](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/main/BUILD.md) détaille les essais du 31 décembre 2026. La construction depuis les deux clones publics a reproduit les trois cartouches à l’octet près. Le SER5 a validé 281 scénarios sur 281 sous Geolith. Le cœur instrumenté et les BIOS du banc sont réservés aux essais. La compilation n’en dépend pas.
+
 Le 31 décembre 2026, la préparation et la compilation de la scène 2D ont abouti sous un compte sans privilèges dans une racine Debian 13 isolée, sans montage de l’atelier. L’absence de fichiers intermédiaires préexistants est importante pour reproduire ce contrôle. La relance sur un dossier existant a été refusée comme prévu.
