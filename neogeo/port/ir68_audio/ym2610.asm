@@ -148,7 +148,7 @@ ymb:
     ld a,c
     out (7),a
     ret
-; Commandes musicales 16..30, commandes d'échantillons 32..54
+; Commandes musicales 16..30, commandes d'échantillons 32..60
 ; Une file de 31 effets utiles sépare les NMI du timer B.
 mute_all:
     ld bc,02730h
