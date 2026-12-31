@@ -18,6 +18,8 @@ La révision 73d962b reproduit les trois ROM publiées à l’octet près. Avec 
 
 Voir le [rapport de comparaison et les empreintes](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/c23bad5d473fb37107883aa354b1ffab2edb9f1f/Validation/Reconstruction-M200.md) et le [script de reconstruction](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/c23bad5d473fb37107883aa354b1ffab2edb9f1f/rebuild-public.sh).
 
+Pour rejouer les 281 scénarios, suivre le [guide du banc public](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/main/GEOLITH.md). La commande `bash test-geolith.sh "$HOME/bios"` se lance depuis le dépôt du jeu avec aes.zip et neogeo.zip. Le [rapport sur SER5](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/main/Validation/Geolith-public.md) détaille les comparaisons des parcours et des captures.
+
 ## Reproduire la préparation
 
 Sur le poste de compilation Linux x86_64, avec le [kit externe](README.md#préparer-une-scène) configuré dans `IR68_KIT`, utiliser Rust 1.85.1 et LLVM 19. Les commandes suivantes isolent les fichiers suivis par Git des fichiers produits par les scripts.
