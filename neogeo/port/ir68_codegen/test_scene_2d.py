@@ -5,6 +5,44 @@ from pathlib import Path
 import flags68 as flags
 
 class Profil2D(unittest.TestCase):
+    def test_byte_before_word_spills(self):
+        asm = """fn:
+ suba.l #40, %sp
+ move.b %d3, (20,%sp)
+ move.b (20,%sp), %d1
+ movem.l %d0, (20,%sp)
+ movem.l %d1, (22,%sp)
+ movem.l (20,%sp), %d4
+ movem.l (22,%sp), %d5
+ adda.l #40, %sp
+ rts
+.Lfunc_end0:
+"""
+        fixed, sites = flags.spills(asm)
+        self.assertEqual(sites, [20])
+        self.assertIn('movem.l %d0, (40,%sp)', fixed)
+        self.assertIn('movem.l (40,%sp), %d4', fixed)
+        self.assertEqual(flags.spills(fixed)[1], [])
+        later = asm.replace(' rts', ' move.b %d0, (20,%sp)\n rts')
+        self.assertEqual(flags.spills(later)[1], [])
+
+    def test_spill_before_borrowed_word(self):
+        asm = """fn:
+ suba.l #40, %sp
+ move.w %d1, (22,%sp)
+ lea (22,%sp), %a1
+ movem.l %d2, (20,%sp)
+ movem.l (20,%sp), %d3
+ adda.l #40, %sp
+ rts
+.Lfunc_end0:
+"""
+        fixed, sites = flags.spills(asm)
+        self.assertEqual(sites, [20])
+        self.assertIn('lea (22,%sp), %a1', fixed)
+        self.assertIn('movem.l (40,%sp), %d3', fixed)
+        self.assertEqual(flags.spills(asm.replace(' lea (22,%sp), %a1', ''))[1], [])
+
     def test_namespace_et_symbole(self):
         for ir in ('%"ir68_2d::sprite::Tile" = type { i16 }',
                    'declare void @_ZN7ir68_2d6sprite10horizontal17h0000E()',

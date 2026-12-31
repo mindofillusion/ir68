@@ -18,19 +18,34 @@ def spills(text):
         sizes={}
         others=set()
         occupied=set()
-        for line in code.splitlines():
+        # Une adresse locale passée par LEA reste vivante à travers un appel.
+        # Un mot y est parfois écrasé par la sauvegarde longue deux octets avant.
+        addressed={int(k) for k in re.findall(r'(?m)^\s*lea\s+\((\d+),%sp\),\s*%a[0-6]',code)}
+        byte_end={}
+        first_spill={}
+        for order,line in enumerate(code.splitlines()):
             pos=slot.search(line)
             if not pos:continue
             n=int(pos[1])
             if re.match(r'^\s*movem\.l\s+',line) and '/' not in line and '-' not in line:
+                first_spill.setdefault(n,order)
                 sizes.setdefault(n,set()).add('save' if line.rstrip().endswith('%sp)') else 'load')
             else:
-                others.add(n)
+                # LLVM réutilise parfois le début de la case pour un octet
+                # temporaire avant les sauvegardes. Déplacer tous ces accès
+                # ensemble, seulement si le dernier MOVE.B précède le MOVEM.
+                if re.fullmatch(r'\s*move\.b\s+(?:%d[0-7],\s*\(\d+,%sp\)|\(\d+,%sp\),\s*%d[0-7])\s*',line):
+                    byte_end[n]=order
+                else:
+                    others.add(n)
                 # Un octet local ou le bloc de registres de fonction peut
                 # suivre une réservation de deux octets élargie en MOVEM.L.
                 if re.match(r'^\s*(?:move\.b|movem\.l)\s+%',line) and line.rstrip().endswith('%sp)'):
                     occupied.add(n)
-        conflicts=[n for n in sizes if (n+2 in sizes or n+2 in occupied) and n not in others and len(sizes[n])==2]
+                if n in addressed and re.match(r'^\s*move\.w\s+%d[0-7],',line):
+                    occupied.add(n)
+        conflicts=[n for n in sizes if (n+2 in sizes or n+2 in occupied) and n not in others
+                   and len(sizes[n])==2 and byte_end.get(n,-1)<first_spill[n]]
         if not conflicts:return code
         n=int(m[1])
         require(not re.search(r'-\(%sp\)|\(%sp\)\+|^\s*(?:add|sub)a?\.[wl]\s+[^#].*,\s*%sp\s*$',code,re.M),"Pile dynamique non gérée")

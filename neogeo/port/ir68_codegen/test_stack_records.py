@@ -57,6 +57,48 @@ ASM = """group$four:
 """
 
 class Records(unittest.TestCase):
+    def test_repeated_words(self):
+        from bool68 import VERSION
+        from stack_words import repeated_words
+        ir = """target triple = "m68k-unknown-linux-gnu"
+%Ray = type { i16, i16, i16, i16 }
+define void @example() {
+entry:
+  %r = alloca [32 x i8], align 2
+  br label %repeat_loop_body2
+
+repeat_loop_body2:
+  %i = phi i32 [ 0, %entry ], [ %next, %repeat_loop_body2 ]
+  %p = getelementptr inbounds %Ray, ptr %r, i32 %i
+  store i16 -1, ptr %p, align 2
+  %q = getelementptr inbounds i8, ptr %p, i32 2
+  store i16 0, ptr %q, align 2
+  %s = getelementptr inbounds i8, ptr %p, i32 4
+  store i16 0, ptr %s, align 2
+  %t = getelementptr inbounds i8, ptr %p, i32 6
+  store i16 0, ptr %t, align 2
+  %next = add nuw nsw i32 %i, 1
+  %stop = icmp eq i32 %next, 4
+  br i1 %stop, label %end, label %repeat_loop_body2
+
+end:
+  ret void
+}"""
+        asm = '.text\nexample:\n suba.l #160, %sp\n' + ASM.split('four:\n')[1].split(' moveq #0, %d2')[0]
+        asm += ' lea (112,%sp), %a0\n.Lfunc_end1:\n.ident "' + VERSION + '"\n'
+        fixed, sites = repeated_words(asm, ir)
+        self.assertEqual(len(sites), 1)
+        self.assertIn('(112,%sp,%d0)', fixed)
+        self.assertIn('(116,%sp,%d0)', fixed)
+        self.assertEqual(repeated_words(fixed, ir), (fixed, []))
+        for bad in (asm.replace('#0, %d0','#1, %d0'), asm.replace('#32,','#24,'),
+                    asm.replace('116,%sp','114,%sp'), asm.replace(VERSION,'other')):
+            self.assertEqual(repeated_words(bad, ir), (bad, []))
+        for bad in (ir.replace('i16 -1','i16 1'), ir.replace('%next, 4','%next, 3')):
+            self.assertEqual(repeated_words(asm, bad), (asm, []))
+        with self.assertRaises(ValueError):
+            repeated_words(asm.replace('112,%sp','128,%sp').replace('116,%sp','132,%sp'), ir)
+
     def test_bad_quoted(self):
         with self.assertRaisesRegex(ValueError,r'group\$four.*%j.*%list.*112.*LBB1_1.*LBB1_2'):
             check_stack_words(IR,ASM)

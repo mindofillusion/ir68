@@ -111,3 +111,9 @@ l'objet final. Il extrait les trois paires JSR et SUBQ qui appellent
 la pile et les sentinelles. Les autres appels et la scène complète
 ne sont pas exécutés par ce banc. Les tailles portent sur les
 sections exécutables avant liaison, sans mesure de cadence.
+
+## Définitions de la même unité de compilation
+
+`--sret-local` ajoute à l'analyse les définitions Rust `define dso_local void` avec paramètre initial `sret`. La preuve vient de l'objet brut émis par la même invocation de rustc. Elle reprend le contrôle des sorties, du cadre fixe, du pointeur passé et des relocalisations finales. Un appel retenu reçoit `SUBQ.L #4,SP` immédiatement après le JSR. Le champ `library` du rapport contient alors le nom de l'objet local.
+
+Sans cette option, l'analyse des rlib conserve son périmètre. L'option se combine avec `--sret-rlib` et `--require-sret`. Les conventions `fastcc`, les appels indirects et les symboles C sans nom Rust restent hors de ce mécanisme. Voir le [couloir IR68 FPS](../ir68_fps/SCENE.md) pour le cas du retour de 14 octets.

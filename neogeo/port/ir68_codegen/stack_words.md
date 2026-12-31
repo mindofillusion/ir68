@@ -39,3 +39,9 @@ Le compilateur signale le symbole, l’allocation, l’indice, le déplacement d
 Cette règle décrit une forme précise du code LLVM et de l’assembleur. Une lecture fixe isolée, un autre agencement des champs, un parcours déroulé ou une copie en registres peuvent lui échapper. Deux tableaux similaires au sein d’une même fonction peuvent aussi produire une ambiguïté. Le contrôle n’établit aucune garantie sur les sauvegardes de registres, les indicateurs du processeur ou les autres accès de pile.
 
 Réserver les seize scénarios de test_stack_records.py à la copie temporaire sur SER5. Le paquet du lot 24 comprend les paires IR et assembleur des scènes de la 0.22 à la 0.25. Le résultat attendu pour la 0.24 a changé. Les trois spécialisations de Quads doivent maintenant être refusées pour ce motif. La scène de la 0.25 reste attendue sans signalement de perte d’indice. Contrôler ensuite les mots réels de VRAM sur une compilation complète avant toute utilisation en cartouche.
+
+## Remplissage local de structures de quatre mots
+
+La vérification historique des lectures et écritures reste active. La passe optionnelle `--word-guards` traite en plus un motif de rustc 1.85.1 m68k où `[valeur; N]` répète deux écritures longues au même emplacement de pile. Elle rapproche les quatre constantes i16, l'allocation, le pas et la borne de la boucle LLVM des deux MOVE.L, de l'indice initialisé à zéro, de la taille et de la prise d'adresse dans la même fonction.
+
+Lorsque ces conditions sont réunies, les deux écritures utilisent `(déplacement,%sp,%dN)`. Un motif reconnu qui dépasse le déplacement signé sur huit bits arrête la compilation. Utiliser alors une table statique ou fournir un tableau externe. Un autre profil de boucle conserve le traitement existant. Les tests `test_stack_records.py` couvrent l'indexation, le refus hors plage et les motifs voisins à conserver.

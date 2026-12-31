@@ -72,3 +72,29 @@ Un changement du nombre de lignes ou de l'un des trois mots impose la réécritu
 Pour un moteur comme Citadel, commencer par enregistrer les résultats du parcours de grille et les profondeurs visibles avec puis sans cache. Raccorder ensuite les listes à ses propres zones d'activation et à ses règles de tir. Garder la projection verticale, les portes et les formats de bande du moteur. Vérifier la répartition des groupes SCB avant d'utiliser `Publication`. La cadence et la marge VRAM restent à mesurer par scène sur la cible.
 
 Le banc `tools/compile_bancs.py` découvre `ir68_fps/tests/pipeline.rs` automatiquement. Il prépare les exécutables hôtes. Le scénario vérifie le recul, une porte mobile, les deux banques, les trois listes, les bords, les 65 536 couples de caps, les publications et les mots SCB1 sur deux pages. Les tests fonctionnels ne fixent aucune cadence de jeu.
+
+## Compiler une scène pour le 68000
+
+Avec le kit Rust 1.85.1 utilisé par IR68, activer les options suivantes sur la commande de compilation de la scène, avant le séparateur `-- rustc`.
+
+```sh
+--word-guards --branches relax --sret-local --require-sret \
+  --sret-rlib "$out/libir68_3d.rlib" --sret-rlib "$out/libir68_fps.rlib"
+```
+
+Indiquer également les autres rlib réellement liées. Les trois contrôles sont indépendants.
+
+- [Retours indirects](../ir68_codegen/sret68.md). L'exemple du couloir retourne la vue et un booléen dans un agrégat de 14 octets. L'option `--sret-local` contrôle les appels directs de fonctions Rust du même objet. Sans elle, ce cas peut déplacer la pile de quatre octets. Vérifier le fichier `.sret.json` et les sites écartés.
+- [Sauvegardes de registres](../ir68_codegen/flags68.py). La préparation de l'assembleur sépare les sauvegardes longues en conflit, y compris si un octet a occupé la case avant la sauvegarde ou si le mot voisin est passé par adresse. Les offsets déplacés figurent dans `.ccr.json`.
+- [Tableaux locaux](../ir68_codegen/stack_words.md). Avec `--word-guards`, le compilateur rétablit l'indice perdu dans le motif reconnu d'initialisation répétée de quatre mots. Le rapport `word_guards` précise le tableau, le registre et la taille. Pour une table de rayons immuable, le moteur peut également fournir une référence en ROM.
+
+### Portée des vérifications
+
+Sur SER5, les deux compilations ont passé les neuf scénarios Rust d'intégration et 73 tests ciblés du compilateur par dépôt. Une sonde liée au même exemple a exécuté 256 pas par compilation sur le cœur MC68000, avec un mur derrière la caméra et une porte dont l'état change toutes les 64 itérations. Les quatre rayons parallèles sont construits sur la pile. Les contrôles portent notamment sur les résultats des quatre intersections, les cellules, les trois sélections, l'alternance de page, la sortie SCB1 et les registres préservés.
+
+| Chemin de la sonde | Appels par compilation | Cycles extrêmes observés |
+| --- | ---: | ---: |
+| Calcul puis mise en cache | 34 | 29 848 à 41 100 |
+| Rappel des intersections | 222 | 19 746 à 29 260 |
+
+Les durées incluent les vérifications, la simulation du VBlank par un appel direct et les opérations sur les listes. Les poses et les distances ne sont pas toutes identiques entre les deux séries. Le banc ne mesure ni le port VRAM réel, ni une scène de 64 rayons, ni le débit d'une ROM.

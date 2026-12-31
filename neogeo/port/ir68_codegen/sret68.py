@@ -14,6 +14,7 @@ from object51 import Object
 NAME = r"[\w.$]+"
 RUST = r"_ZN[\w.$]+17h[0-9a-f]{16}E"
 SRET = r"\(ptr [^,\n]*?\bsret\(\[(\d+) x i8\]\)"
+LOCAL = re.compile(r"^define dso_local void @(" + RUST + ")" + SRET, re.M)
 EXTERNAL = re.compile(r"^declare dso_local void @(" + RUST + ")" + SRET, re.M)
 FUNCTION = re.compile(r"^define [^\n@]*@(" + NAME + r")\([^\n]*\n(.*?)^}", re.M | re.S)
 CALL = re.compile(r"^  (?:tail )?call void @(" + RUST + ")" + SRET, re.M)
@@ -49,7 +50,7 @@ def pops_hidden(code):
     return found
 
 
-def evidence(libraries, wanted, folder):
+def evidence(libraries, wanted, folder, local=None):
     """Lire les définitions de l'édition de liens, y compris les alias à l'offset zéro."""
     ar = os.environ.get("IR68_AR", "m68k-linux-gnu-ar")
     dump = os.environ.get("IR68_OBJDUMP", "m68k-linux-gnu-objdump")
@@ -57,16 +58,21 @@ def evidence(libraries, wanted, folder):
     answers = defaultdict(list)
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         path = Path(temp) / "unit.o"
-        for lib in libraries:
+        # L'objet local provient de la même invocation de rustc que l'IR.
+        # Les preuves sur ses symboles sont identiques à celles d'une rlib.
+        for lib in [*libraries, *([local] if local is not None else [])]:
             archive = lib.resolve(strict=True)
-            entries = subprocess.check_output([ar, "t", archive], env=env, text=True).splitlines()
-            names = [name for name in entries if name.endswith(".o")]
-            if not names or len(set(names)) != len(names):
-                raise ValueError(f"{lib.name} sans objet ou avec des membres homonymes")
-            for name in names:
-                if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*\.o", name):
+            if lib is local:
+                members = (archive.read_bytes(),)
+            else:
+                entries = subprocess.check_output([ar, "t", archive], env=env, text=True).splitlines()
+                names = [name for name in entries if name.endswith(".o")]
+                if not names or len(set(names)) != len(names):
+                    raise ValueError(f"{lib.name} sans objet ou avec des membres homonymes")
+                if not all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*\.o", name) for name in names):
                     raise ValueError(f"Membre non pris en charge dans {lib.name}")
-                data = subprocess.check_output([ar, "p", archive, name], env=env)
+                members = (subprocess.check_output([ar, "p", archive, name], env=env) for name in names)
+            for data in members:
                 obj = Object(data)
                 matches = [sym for table in obj.syms.values() for sym in table
                            if sym[0] in wanted and sym[1]]
@@ -133,18 +139,20 @@ def argument(prefix):
     return False
 
 
-def restore(asm, ir, libraries, folder):
+def restore(asm, ir, libraries, folder, local=None):
     """Insérer SUBQ.L #4,SP avant la première instruction suivant chaque JSR attesté."""
     if VERSION not in asm or 'target triple = "m68k-unknown-linux-gnu"' not in ir:
         raise ValueError("Le contrôle des retours exige rustc 1.85.1 pour m68k")
     ir = re.sub(r'@"(' + NAME + r')"\(', r'@\1(', ir)
     declared = dict(EXTERNAL.findall(ir))
+    if local is not None:
+        declared.update(LOCAL.findall(ir))
     expected = {}
     for caller, body in FUNCTION.findall(ir):
         if " asm " not in body:
             expected[caller] = Counter(name for name, size in CALL.findall(body)
                                        if size == declared.get(name))
-    proof = evidence(libraries, declared, folder)
+    proof = evidence(libraries, declared, folder, local)
     actions, skipped, edits = [], [], []
     for fn in BODY.finditer(asm):
         caller, body = fn.groups()
