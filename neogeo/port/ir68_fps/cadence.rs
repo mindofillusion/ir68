@@ -12,9 +12,15 @@ pub const IRQ: i32 = 2;
 /// Le seuil est étalonné pour 264 lignes et un rendu de 64 rayons.
 #[inline(never)]
 pub fn schedule(previous: i32, presented: i32, line: i32) -> i32 {
+    schedule_with_limit(previous, presented, line, 189)
+}
+
+/// Même politique avec première ligne trop tardive propre au moteur appelant.
+#[inline(always)]
+pub fn schedule_with_limit(previous: i32, presented: i32, line: i32, limit: i32) -> i32 {
     if presented == 0 { return NOW }
     if previous < 3 { return IRQ }
-    if line >= 189 { return WAIT }
+    if line >= limit { return WAIT }
     NOW
 }
 

@@ -10,6 +10,8 @@ Pour les solides, utiliser `solid::View` sur 80 × 42 mots ou `microgrid::Grid` 
 
 Pour placer un objet fixe sur une carte de 64 × 64 cases, `placement::WorldPoint::cell` prend un indice de 0 à 4095. Les positions sont en Q8 et le vecteur de visée unitaire en Q12. La focale est comprise entre 1 et 512 pixels. La projection utilise l’œil pour calculer la profondeur et le joueur pour éliminer les objets déjà dépassés.
 
+Pour une silhouette étendue, utiliser `WorldView::project_sprite` puis `ir68_fps::view::visible_runs`. Le [guide de la vue subjective](../ir68_fps/SCENE.md) explique le découpage des objets dont le pivot sort du champ.
+
 ```rust
 use ir68_3d::placement::{DepthRange, WorldPoint, WorldView};
 

@@ -47,7 +47,7 @@ def sound_port(text):
     """Sélectionner le contrôle CCR sur une écriture directe du verrou sonore."""
     return bool(re.search(r"^\s*store volatile i8 [^,\n]+, ptr inttoptr \(i32 3276800 to ptr\)(?:,|$)",text,re.M))
 
-def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='guard',allow_orientation=True,uses_3d=False,uses_2d=False,branch_mode='legacy',sret_libs=None,require_sret=False,word_guards=False):
+def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='guard',allow_orientation=True,uses_3d=False,uses_2d=False,branch_mode='legacy',sret_libs=None,require_sret=False,word_guards=False,sret_local=False):
     text=ll.read_text()
     obj=Object(raw.read_bytes())
     uses_3d=uses_3d or "ir68_3d" in text or any(n.startswith(".ir68.") for n in obj.names)
@@ -63,7 +63,7 @@ def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='g
     scale_sites=[]
     returns=[]
     sret_report=None
-    if require_sret and not has_asm:
+    if (require_sret or sret_local) and not has_asm:
         raise ValueError("Assembleur requis pour vérifier les retours indirects")
     # Le défaut de lecture indexée peut se produire aussi dans les menus.
     if has_asm:
@@ -79,6 +79,9 @@ def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='g
                 print(f"IR68 i16 à vérifier dans {name}, MOVE.L {address}, {reason}")
             source_asm,logical_sites=logical(source_asm,text)
             word_sites.extend(logical_sites)
+            from stack_words import repeated_words
+            source_asm,repeated=repeated_words(source_asm,text)
+            word_sites.extend(repeated)
             if word_sites:print("IR68 i16",word_sites)
         from bool68 import scaled_selects
         from returns68 import aggregate_returns
@@ -89,9 +92,9 @@ def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='g
         normalized,returns=aggregate_returns(normalized,text)
         sret_path=dest.with_suffix(".sret.json")
         libs=sret_libs or [Path(x) for x in os.environ.get("IR68_SRET_LIBS","").split(os.pathsep) if x]
-        if libs:
+        if libs or sret_local:
             from sret68 import restore
-            normalized,details=restore(normalized,text,libs,dest.parent)
+            normalized,details=restore(normalized,text,libs,dest.parent,local=raw if sret_local else None)
             sret_report=details
             sret_path.write_text(json.dumps(details,indent=2)+"\n")
             returns.extend(details["restored"])
@@ -358,6 +361,8 @@ if __name__=='__main__':
     p.add_argument('--no-dbra',action='store_true',help='Utiliser SUBQ et BNE pour les lots')
     p.add_argument('--sret-rlib',type=Path,action='append',metavar='FICHIER',
                    help="Vérifier et corriger les retours indirects de cette rlib, option répétable")
+    p.add_argument('--sret-local',action='store_true',
+                   help="Contrôler aussi les retours indirects Rust définis dans cet objet")
     p.add_argument('--require-sret',action='store_true',
                    help="Refuser les appels sret reconnus mais non vérifiés")
     p.add_argument('--audit-rlib',type=Path,action='append',default=[],metavar='FICHIER',
@@ -396,7 +401,7 @@ if __name__=='__main__':
         a.out.with_suffix('.rust.o').write_bytes(obj.read_bytes())
         a.out.with_suffix('.ll').write_bytes(ll.read_bytes())
         compile_sprites(a.args[1:],a.out,here)
-        report=optimize(ll,obj,a.out,a.ram,not a.no_register_cache,not a.no_dbra,a.pair_asm,a.pair_mode,not a.no_orientation,any('ir68_3d' in arg for arg in a.args),uses_2d=scene_2d('',a.args),branch_mode=a.branches,sret_libs=a.sret_rlib,require_sret=a.require_sret,word_guards=a.word_guards)
+        report=optimize(ll,obj,a.out,a.ram,not a.no_register_cache,not a.no_dbra,a.pair_asm,a.pair_mode,not a.no_orientation,any('ir68_3d' in arg for arg in a.args),uses_2d=scene_2d('',a.args),branch_mode=a.branches,sret_libs=a.sret_rlib,require_sret=a.require_sret,word_guards=a.word_guards,sret_local=a.sret_local)
         from present68 import emit
         emit(ll.read_text(),a.out)
         emit_options(a.out, a.uv64, plan)

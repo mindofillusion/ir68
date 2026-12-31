@@ -553,3 +553,8 @@ pub mod contact;
 pub mod areas;
 pub mod volley;
 pub mod cadence;
+pub mod view;
+pub mod candidates;
+pub mod intersections;
+pub mod publication;
+pub mod attributes;

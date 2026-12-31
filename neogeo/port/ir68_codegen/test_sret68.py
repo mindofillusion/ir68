@@ -28,6 +28,21 @@ class Stack(unittest.TestCase):
         with patch("sret68.evidence", return_value={NAME: "a.rlib"} if proof else {}):
             return restore(asm, ir, [], None)
 
+    def test_local_definition_opt_in(self):
+        ir = IR.replace("declare dso_local", "define dso_local").replace(
+            "align 2)", "align 2 %p) {\n  ret void\n}")
+        with patch("sret68.evidence", return_value={NAME: "unit.o"}):
+            self.assertEqual(restore(ASM, ir, [], None)[0], ASM)
+            result, report = restore(ASM, ir, [], None, local="unit.o")
+            self.assertEqual(result, ASM.replace(CALL, CALL+RESTORE))
+            self.assertEqual(report["restored"][0]["stack_bytes"], 4)
+            self.assertEqual(restore(ASM, ir.replace("define dso_local void", "define internal fastcc void"),
+                                     [], None, local="unit.o")[0], ASM)
+        with patch("sret68.evidence", return_value={}):
+            result, report = restore(ASM, ir, [], None, local="unit.o")
+            self.assertEqual(result, ASM)
+            self.assertEqual(report["skipped"][0]["reason"], "callee")
+
     def test_return_sequence(self):
         self.assertTrue(pops_hidden(EXIT))
         self.assertFalse(pops_hidden(EXIT + [(12, "rts")]))

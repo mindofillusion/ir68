@@ -47,6 +47,23 @@ impl WorldView {
     #[inline(always)]
     pub fn project(self, object: WorldPoint, range: DepthRange, focal: u16, origin: i32,
                    mul: impl Fn(i32,i32)->i32, div: impl Fn(i32,i32)->i32) -> Option<Placement> {
+        self.project_inner::<true>(object, range, focal, origin, mul, div)
+    }
+
+    /// Pivot d'un objet étendu. Aucun rejet latéral par le seul centre.
+    /// Appliquer ensuite le découpage sur la largeur effective du dessin.
+    /// Même convention que project, avec quotient non signé sur 16 bits.
+    #[inline(always)]
+    pub fn project_sprite(self, object: WorldPoint, range: DepthRange, focal: u16, origin: i32,
+                          mul: impl Fn(i32,i32)->i32, div: impl Fn(i32,i32)->i32) -> Option<Placement> {
+        if focal == 0 || focal > 512 { return None; }
+        self.project_inner::<false>(object, range, focal, origin, mul, div)
+    }
+
+    #[inline(always)]
+    fn project_inner<const POINT: bool>(self, object: WorldPoint, range: DepthRange, focal: u16,
+                         origin: i32, mul: impl Fn(i32,i32)->i32,
+                         div: impl Fn(i32,i32)->i32) -> Option<Placement> {
         let c = self.cos as i32;
         let s = self.sin as i32;
         let x = object.x as i32;
@@ -62,9 +79,17 @@ impl WorldView {
         // Trois bits de fraction supplémentaires limitent les à-coups de près.
         let lateral = mul(dx,s) - mul(dy,c);
         let side = (lateral.abs() + 256) >> 9;
-        if side > ((z + 64) << 3) || side > 32767 { return None }
+        if POINT && (side > ((z + 64) << 3) || side > 32767) { return None }
         let den = (forward + 256) >> 9;
-        let offset = div(mul(side, focal as i32) + (den >> 1), den);
+        // Chaque opérande reste signé sur 16 bits, même à la diagonale de la grille.
+        let product = if POINT || side <= 32767 {
+            mul(side, focal as i32)
+        } else {
+            (mul(side >> 3, focal as i32) << 3) + mul(side & 7, focal as i32)
+        };
+        let numerator = product + (den >> 1);
+        if !POINT && numerator >= den << 16 { return None; }
+        let offset = div(numerator, den);
         let center = if lateral < 0 { origin - offset } else { origin + offset };
         Some(Placement { center, depth: z as u16 })
     }

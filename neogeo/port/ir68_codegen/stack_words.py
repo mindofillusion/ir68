@@ -334,3 +334,64 @@ def check_record_indices(ir,assembly):
                                  f"{fill['label']} et {copy['label']}. "
                                  "Séparer les champs ou emprunter le tableau.")
 
+
+
+def repeated_words(asm, ir):
+    """Réparer les deux MOVE.L fixes d'un remplissage local de quatre mots."""
+    from bool68 import VERSION
+    if VERSION not in asm or 'target triple = "m68k-unknown-linux-gnu"' not in ir:
+        return asm, []
+    layouts = set(_RECORD_LAYOUT.findall(ir))
+    if not layouts or 'repeat_loop_body' not in ir:
+        return asm, []
+    funcs = dict(FN.findall(ir))
+    sites = []
+
+    def repair(fill):
+        base, size = int(fill['base']), int(fill['size'])
+        reg = fill['idx']
+        name = assembly_symbol(asm, fill.start())
+        if (name not in funcs or reg == fill['tmp'] or int(fill['other']) != base + 4
+                or size < 16 or size > 256 or size % 8 or base % 2):
+            return fill[0]
+        start = asm.rfind('\n' + name + ':', 0, fill.start())
+        end = asm.find('\n.Lfunc_end', fill.end())
+        pre = asm[start:fill.start()]
+        frame = re.match(r'\n[\w.$]+:\n\s*suba\.l\s+#(\d+),\s*%sp\n', pre)
+        if (not frame or base + size > int(frame[1]) or end < 0
+                or not re.search(r'\bmoveq\s+#0,\s*'+reg+r'\n\Z', pre)
+                or asm[start:end].count(fill['label']+'\n') != 1
+                or not re.search(r'\blea\s+\('+str(base)+r',%sp\),', asm[fill.end():end])):
+            return fill[0]
+        words = [(int(fill[k]) >> shift) & 65535 for k in ('hi','lo') for shift in (16,0)]
+        slots = {key:int(n) for key,n in LOCAL.findall(funcs[name])}
+        for block in funcs[name].split('\n\n'):
+            head = re.match(r'(repeat_loop_body\d*):', block)
+            fields = _RECORD_GEP.findall(block)
+            if not head or len(fields) != 1:
+                continue
+            ptr, layout, var, idx = fields[0]
+            if layout not in layouts or slots.get(var) != size:
+                continue
+            step = re.search(VAL+r' = add (?:nuw )?(?:nsw )?i32 '+re.escape(idx)+r', 1\n', block)
+            if not step:
+                continue
+            label = '%'+head[1]
+            phi = re.escape(idx)+r' = phi i32 \[ 0, %[^\n]+? \], \[ '+re.escape(step[1])+', '+label+r' \]'
+            stop = re.search(VAL+r' = icmp eq i32 '+re.escape(step[1])+', '+str(size//8)+r'\n',block)
+            if not re.search(phi,block) or not stop or not re.search(
+                    r'br i1 '+re.escape(stop[1])+r', label %[^,\n]+, label '+label+r'$',block):
+                continue
+            offsets = {p:int(i) for p,b,i in FIXED.findall(block) if b == ptr}
+            offsets[ptr] = 0
+            values = [(offsets.get(p),int(w)&65535) for w,p in STORE.findall(block)]
+            if values != list(zip((0,2,4,6),words)):
+                continue
+            # Le 68000 limite le déplacement indexé à huit bits signés.
+            if base+4 > 127:
+                raise ValueError(f"IR68 m68k {name}, tableau {var} hors déplacement indexé, utiliser une table statique")
+            sites.append(dict(function=name, table=var, register=reg, offset=base, size=size))
+            return fill[0].replace('%sp)', '%sp,'+reg+')')
+        return fill[0]
+
+    return _RECORD_FILL.sub(repair, asm), sites

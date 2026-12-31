@@ -2,6 +2,8 @@
 
 Ce module Rust `no_std` partage les produits entiers et la projection groupée de `ir68_3d`. Le contexte de jeu, les scripts, les palettes, les règles de tir et la gestion de la manette restent chez l'appelant. Aucun tampon de pixels en RAM du 68000.
 
+[Construire une vue avec les modules communs](SCENE.md) · [Exemple de couloir](examples/corridor.rs) · [Tests d’intégration](tests/pipeline.rs)
+
 ## Placement et visibilité
 
 `ir68_fps` réexporte `DepthRange`, `Placement`, `WorldPoint` et `WorldView`. L’[exemple de projection](../ir68_3d/README.md#choisir-une-grille-et-projeter-un-objet) s’applique donc avec `use ir68_fps::{DepthRange, WorldPoint, WorldView};`. Après projection, comparer la profondeur de l’objet à celle de chaque colonne du mur. Pour des passages disjoints, `ir68_portal::coverage::visible_runs` fournit des intervalles dont la borne de droite est exclue.
