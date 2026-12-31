@@ -38,7 +38,7 @@ Pour les textures de 64 × 64 texels, [le guide UV64](port/ir68_codegen/plane_uv
 | [port/ir68_codegen](port/ir68_codegen/compiler.py) | Pilote Rust, passes sur l’IR LLVM, l’assembleur et les objets ELF, contrôles, tests et [boucles sur tableaux de mots](port/ir68_codegen/arrays68.md) |
 | [console](console) | Liaison ELF, contrôles, démarrage et préparation de cartouches |
 | [ir68_2d](port/ir68_2d) | Animation, collisions, plateformes, défilement, commandes vidéo et [tuiles SCB1 partagées](port/ir68_codegen/compact68.md) |
-| [ir68_3d](port/ir68_3d) | Calcul fixe, projection, sprites, budgets et [deux vues par tuile](port/ir68_3d/zoom5.rs) |
+| [ir68_3d](port/ir68_3d) | Calcul fixe, projection, sprites, budgets, [lumière au sol](port/ir68_3d/ground_light.md) et [deux vues par tuile](port/ir68_3d/zoom5.rs) |
 | [ir68_fps](port/ir68_fps) et [ir68_portal](port/ir68_portal) | Grilles, visibilité, murs et parallaxe |
 | [ir68_arcade](port/ir68_arcade/lib.rs) | Horloge 16 bits, crédits, initiales, classement et cycle de démonstration |
 | [Outils de borne](BORNE.md) et [ir68_audio](port/ir68_audio/README.md) | Projection, conversion IMF et pilote YM2610 |

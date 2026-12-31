@@ -300,3 +300,4 @@ pub mod fine_scene;
 pub mod word_table;
 
 pub mod octant;
+pub mod ground_light;

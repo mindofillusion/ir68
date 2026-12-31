@@ -2,6 +2,8 @@
 
 Ce chemin de rendu travaille en mémoire dans un repère de **320 × 200**. Le pilote choisit comment présenter l’image dans la fenêtre Neo Geo. Les tableaux de l’exemple appartiennent à l’appelant. Sur console, réserver les grands tampons dans la RAM du jeu et les réutiliser.
 
+Pour projeter des phares ou des projecteurs orientés, consulter le [guide de projection de lumière au sol](ground_light.md). Il décrit le précalcul sur l’hôte et le choix de la variante sur 68000.
+
 ## Choisir une grille et projeter un objet
 
 Pour les solides, utiliser `solid::View` sur 80 × 42 mots ou `microgrid::Grid` sur 160 × 84 octets. Ces deux grilles partagent les intersections d’arêtes. Le [guide des solides](../ir68_codegen/solids68.md) détaille les limites des coordonnées, le traitement des pentes négatives et la mise à jour des tables de maillage.
