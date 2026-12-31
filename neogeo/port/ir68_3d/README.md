@@ -1,5 +1,6 @@
 # IR68 3D · Remplissage et occultation
 
+Pour les sprites Neo Geo, voir le [guide du masquage par bandes](sprite_mask.md) et ses deux méthodes de vérification.
 Ce chemin de rendu travaille en mémoire dans un repère de **320 × 200**. Le pilote choisit comment présenter l’image dans la fenêtre Neo Geo. Les tableaux de l’exemple appartiennent à l’appelant. Sur console, réserver les grands tampons dans la RAM du jeu et les réutiliser.
 
 Pour projeter des phares ou des projecteurs orientés, consulter le [guide de projection de lumière au sol](ground_light.md). Il décrit le précalcul sur l’hôte et le choix de la variante sur 68000.

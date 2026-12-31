@@ -301,3 +301,7 @@ pub mod word_table;
 
 pub mod octant;
 pub mod ground_light;
+
+pub mod sprite_cover;
+#[cfg(not(target_arch="m68k"))]
+pub mod sprite_mask;
