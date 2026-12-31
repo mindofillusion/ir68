@@ -71,10 +71,12 @@ def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='g
         source_asm=assembly.read_text()
         check_stack_words(text,source_asm)
         if word_guards:
-            from width68 import word_shift
+            from width68 import word_shift, word_btst
             from logical68 import logical
             ambiguous=[]
             source_asm,word_sites=word_shift(source_asm,text,ambiguous)
+            source_asm,bit_sites=word_btst(source_asm,text)
+            word_sites.extend(bit_sites)
             for name,address,reason in ambiguous:
                 print(f"IR68 i16 à vérifier dans {name}, MOVE.L {address}, {reason}")
             source_asm,logical_sites=logical(source_asm,text)
