@@ -1,5 +1,8 @@
 ; audio68, Z80 IM1. Le NMI place un seul message. Le timer B pilote le mixage.
-; Les commandes du jeu sont acquittées après prise en charge.
+; Le NMI libère le registre de commande après lecture. Une file pleine
+; rejette le nouvel effet. Les deux indices utilisent le même masque.
+; FA00..FA1F, 32 cases dont une réservée pour distinguer plein et vide.
+fx_mask equ 31
 org 0
     di
     jp init
@@ -26,7 +29,7 @@ fx:
     ld l,a
     ld h,0fah
     inc a
-    and 7
+    and fx_mask
     ld c,a
     ld a,(0f815h)
     cp c
@@ -145,8 +148,8 @@ ymb:
     ld a,c
     out (7),a
     ret
-; Commandes musicales 16..30, commandes d'échantillons 32..54
-; Une file de huit entrées sépare les NMI du timer B.
+; Commandes musicales 16..30, commandes d'échantillons 32..60
+; Une file de 31 effets utiles sépare les NMI du timer B.
 mute_all:
     ld bc,02730h
     call ym
@@ -236,7 +239,7 @@ events:
     ld l,a
     ld h,0fah
     inc a
-    and 7
+    and fx_mask
     ld (0f815h),a
     ld a,(hl)
     sub 32
