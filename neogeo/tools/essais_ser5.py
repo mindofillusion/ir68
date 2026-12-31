@@ -43,7 +43,7 @@ def compiler():
     names = (
         "determinant68 threshold strip_dispatch68 plane_uv68 address68 products68 "
         "lekktor68 literal_tables raytree68 returns68 scb_pairs68 scene_2d "
-        "selects stack_records stack_stores stack_words arrays68 branches68 elf68 masks68 "
+        "selects stack_records stack_stores stack_words arrays68 branches68 elf68 packneo masks68 "
         "saturate68 compact68 mask_select68 truth68 solid68 fixture motion68 ease68 audit68 sret68 display_words vram68"
     )
     suite = unittest.defaultTestLoader.loadTestsFromNames(["test_" + n for n in names.split()])

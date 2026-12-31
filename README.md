@@ -13,7 +13,11 @@ IR68 compile du Rust `no_std` et de l’IR LLVM pour le Motorola 68000 de la Neo
 
 Utiliser deux environnements Python distincts. Les commandes ci-dessous concernent IR68 23 à la racine du dépôt. Pour la chaîne intégrée, commencer dans [`neogeo/`](neogeo/).
 
+Le [guide des lectures volatiles et des outils Neo Geo](neogeo/NEOGEO-LECTURES.md) présente la correction MC68000 pour LLVM 19, la lecture de cartes mémoire, les champs de directions sans allocation, les identifiants de cartouche et les tables de bruitages ADPCM-A.
+
 ## Applications sur Neo Geo
+
+- [Pixel Dungeon M200](https://github.com/mindofillusion/pixel-dungeon-neogeo/releases/tag/M200) propose 26 étages sur AES et MVS. La [revue du portage](https://github.com/mindofillusion/pixel-dungeon-neogeo/blob/M200/Revue-IR68.md) explique l’origine des nouveaux outils et les essais sur SER5.
 
 - [DOOM sur Neo Geo](https://github.com/mindofillusion/ir68-doom-neogeo) utilise IR68 pour le portage de Hangar (E1M1).
 - [Wolf3D-NeoGeo](https://github.com/mindofillusion/Wolf3D-NeoGeo) propose les dix cartes de l’épisode shareware de Wolfenstein 3D sur Neo Geo MVS. La [version P44](https://github.com/mindofillusion/Wolf3D-NeoGeo/releases/tag/p44) contient la ROM, le kit d’importation et les [mesures de cadence](https://github.com/mindofillusion/Wolf3D-NeoGeo/blob/p44/docs/Validation.md). Le [bilan de reconstruction R28](neogeo/port/ir68_codegen/grille68.md#validation-de-la-reconstruction-sur-ser5) documente la validation du compilateur.

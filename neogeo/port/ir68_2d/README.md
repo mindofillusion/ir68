@@ -1,5 +1,7 @@
 # ir68_2d · 0.28.0
 
+Les modules [card](src/card.rs) et [directions](src/directions.rs) permettent de lire un fichier dans une image de carte de 2 Kio et de calculer les chemins vers une destination sur une grille. Le [guide de mise en œuvre](../../NEOGEO-LECTURES.md) indique les tampons à réserver et les conditions de rejet.
+
 Bibliothèque Rust 2021 pour les jeux de plateforme et de tir sur Neo Geo. Le rendu cible 320 × 224 et des tuiles de 16 × 16. Le code de la bibliothèque interdit les blocs unsafe. Sur la cible, la simulation et les commandes graphiques n’utilisent ni tas ni calcul flottant. L’accès aux ports reste à la charge du pilote du jeu.
 
 ## Placer un corps sur la grille

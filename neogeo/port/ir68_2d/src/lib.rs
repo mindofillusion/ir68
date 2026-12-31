@@ -36,6 +36,8 @@ pub mod assets;
 #[cfg(not(target_arch = "m68k"))]
 pub mod amiga;
 pub mod map;
+pub mod directions;
+pub mod card;
 pub mod platform;
 /// Masques partagés pour les entrées, les réservations et les motifs.
 pub use ir68_3d::mask16;

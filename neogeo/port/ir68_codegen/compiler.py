@@ -73,7 +73,10 @@ def optimize(ll,raw,dest,ram=None,allocate=True,dbra=True,pair=None,pair_mode='g
         if word_guards:
             from width68 import word_shift
             from logical68 import logical
-            source_asm,word_sites=word_shift(source_asm,text)
+            ambiguous=[]
+            source_asm,word_sites=word_shift(source_asm,text,ambiguous)
+            for name,address,reason in ambiguous:
+                print(f"IR68 i16 à vérifier dans {name}, MOVE.L {address}, {reason}")
             source_asm,logical_sites=logical(source_asm,text)
             word_sites.extend(logical_sites)
             if word_sites:print("IR68 i16",word_sites)
