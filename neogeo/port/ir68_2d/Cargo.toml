@@ -2,6 +2,7 @@
 name = "ir68_2d"
 version = "0.28.0"
 edition = "2021"
+license = "MIT"
 publish = false
 
 [dependencies]

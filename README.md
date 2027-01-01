@@ -80,3 +80,7 @@ Le budget maximal de `visible` vaut 556 + 18 × (30 + coût maximal d’un rappe
 Les sept ports scalaires préservent X, fixent N et Z selon le mot de résultat et effacent V et C en mode `word`. Le mode `native` garde les indicateurs de la dernière instruction arithmétique ou logique. Le parcours avec rappel a son propre contrat. Lire `abi.json` avant d’appeler le code depuis une autre routine. Les registres choisis par IR68 diffèrent de l’ABI C produite par Rust.
 
 `budget23.py` vérifie les huit plafonds et seize cas de refus. Les tests unitaires couvrent la reconnaissance des formes, les bornes, les mutations rejetées et les contrats de sortie. Ils utilisent uniquement le module LLVM fourni et Python. Les chiffres ci-dessus proviennent de contrôles séparés sur Musashi. Le dépôt ne contient pas l’émulateur ni l’assembleur tiers.
+
+## Licence
+
+Le compilateur, les bibliothèques, les outils et la documentation développés pour IR68 sont distribués sous [licence MIT](LICENSE). Les dépendances et outils tiers conservent leurs licences respectives.

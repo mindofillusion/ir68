@@ -2,6 +2,7 @@
 name = "audio68"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 description = "Lecteur audio Neo Geo sans allocation et compilateur de partitions IR68"
 [lib]
 path = "src/lib.rs"
