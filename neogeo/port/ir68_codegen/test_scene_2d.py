@@ -5,6 +5,52 @@ from pathlib import Path
 import flags68 as flags
 
 class Profil2D(unittest.TestCase):
+    # Le dernier MOVEM doit partir car sa moitié haute recouvre un octet.
+    # Il libère ainsi les deux octets qui manquaient au premier MOVEM.
+    mixed = """fn:
+ suba.l #40, %sp
+ move.b %d3, (20,%sp)
+ move.b (20,%sp), %d1
+ movem.l %d0, (20,%sp)
+ movem.l %d1, (22,%sp)
+ move.b %d3, (24,%sp)
+ movem.l (20,%sp), %d4
+ movem.l (22,%sp), %d5
+ move.l (44,%sp), %d0
+ adda.l #40, %sp
+ rts
+.Lfunc_end0:
+"""
+
+    def test_mixed_slot_reuses_released_space(self):
+        fixed, sites = flags.spills(self.mixed)
+        self.assertEqual(sites, [22])
+        self.assertEqual(fixed.count('(20,%sp)'), 4)
+        self.assertEqual(fixed.count('(40,%sp)'), 2)
+        self.assertEqual(fixed.count('#44, %sp'), 2)
+        self.assertIn('move.l (48,%sp), %d0', fixed)
+        self.assertEqual(flags.spills(fixed), (fixed, []))
+
+    def test_long_chain_keeps_pure_spills_separate(self):
+        asm = self.mixed.replace(' move.b %d3, (24,%sp)',
+            ' movem.l %d2, (24,%sp)\n movem.l (24,%sp), %d6\n move.b %d3, (26,%sp)')
+        fixed, sites = flags.spills(asm)
+        self.assertEqual(sites, [22, 24])
+        self.assertEqual(fixed.count('#48, %sp'), 2)
+        self.assertEqual(fixed.count('(20,%sp)'), 4)
+
+    def test_mixed_slot_requires_proof(self):
+        for extra in ('move.b %d6, (23,%sp)', 'movem.l %d4-%d6, (12,%sp)',
+                      'lea (18,%sp), %a1', 'move.b (12,%sp,%d0), %d1'):
+            with self.subTest(extra=extra):
+                asm = self.mixed.replace(' adda.l', ' '+extra+'\n adda.l')
+                self.assertEqual(flags.spills(asm)[1], [20, 22])
+
+    def test_two_mixed_slots_are_not_mutually_eliminated(self):
+        asm = self.mixed.replace(' movem.l %d1, (22,%sp)',
+            ' move.b %d3, (22,%sp)\n movem.l %d1, (22,%sp)')
+        self.assertEqual(flags.spills(asm)[1], [20, 22])
+
     def test_byte_before_word_spills(self):
         asm = """fn:
  suba.l #40, %sp

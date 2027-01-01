@@ -1,5 +1,28 @@
 # Protection des scènes 2D sur 68000
 
+## Sauvegardes de registres sur la pile
+
+LLVM peut émettre deux `MOVEM.L` à seulement deux octets d’écart. Chaque
+sauvegarde occupe quatre octets. La passe [spills](flags68.py) sépare les
+emplacements qui se recouvrent et ajuste les accès aux arguments sur la pile.
+
+Certaines cases servent d’abord à stocker un octet temporaire. Si le voisin
+situé deux octets plus loin doit déjà être déplacé pour une autre raison,
+IR68 vérifie si la case réutilisée peut rester sur place. Il contrôle les
+quatre octets, y compris les transferts de plusieurs registres. Quand une
+adresse est empruntée, qu’un accès est indexé ou que la preuve est
+incomplète, il conserve la séparation initiale. Deux cases réutilisées ne
+peuvent pas compter chacune sur le départ de l’autre.
+
+Dans la fonction de rendu de Lotus 0.8.21, ce contrôle évite de déplacer
+l’emplacement 74 après le déplacement de son voisin 76. La fonction
+réserve 224 octets de pile au lieu de 228. La règle est indépendante
+des noms de fonctions, des adresses et du projet. Les
+[tests](test_scene_2d.py) utilisent une pile miniature et vérifient aussi
+les cas où les deux déplacements restent nécessaires.
+
+## Sélection du profil
+
 Le point d’entrée compiler.py produit en une compilation le fichier LLVM, l’assembleur et l’objet brut. La compilation de développement par rustc seul reste utile pour lire les boucles. Elle ne passe pas par les protections d’IR68.
 
 La présence de la bibliothèque Rust ir68_2d est repérée dans les arguments --crate-name et --extern ou dans les noms LLVM conservés par rustc 1.85.1. Une dépendance 3D n’est plus requise pour activer le contrôle des sauvegardes et du registre d’état sur une scène 2D. Pour une invocation directe de optimize avec noms effacés ou renommés, passer uses_2d=True et fournir le .s frère du .ll. Les chemins seuls ne sélectionnent pas ce profil.

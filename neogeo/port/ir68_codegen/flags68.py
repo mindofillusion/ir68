@@ -8,6 +8,59 @@ from object51 import Object
 from verify68 import require
 from batch114t import PRE,END
 
+_REGS = r'%[ad][0-7](?:[/-]%[ad][0-7])*'
+
+def _registers(group):
+    """Développer une liste MOVEM pour le contrôle et la réécriture."""
+    regs = []
+    for part in group.split('/'):
+        if '-' in part:
+            a, b = part.split('-')
+            regs.extend(a[:2]+str(i) for i in range(int(a[2]), int(b[2])+1))
+        else:
+            regs.append(part)
+    return regs
+
+def _mixed_slots_to_keep(code, conflicts, byte_end):
+    """Conserver une case octet/long si son voisin part déjà en zone privée."""
+    # Les sauvegardes longues sans réemploi restent prioritaires. Ne jamais
+    # fonder deux décisions de conservation sur le départ l'une de l'autre.
+    moved = set(conflicts).difference(byte_end)
+    candidates = {k for k in conflicts if k in byte_end and k+2 in moved}
+    if not candidates:
+        return set()
+    # Prouver l'absence de tout autre accès aux quatre octets conservés.
+    # Une adresse empruntée, un index ou une instruction non reconnue rend
+    # la preuve locale insuffisante. Garder alors la séparation initiale.
+    for line in code.splitlines():
+        if '%sp' not in line:
+            continue
+        if re.fullmatch(r'\s*(?:add|sub)a\.l\s+#\d+,\s*%sp\s*', line):
+            continue
+        access = re.fullmatch(
+            r'\s*(movem\.l|move\.[bwl])\s+(?:([^,]+),\s*)?'
+            r'\((?:(\d+),)?%sp\)(?:,\s*([^,]+))?\s*', line)
+        if not access:
+            return set()
+        op, src, offset, dst = access.groups()
+        operand = src or dst or ''
+        if '%sp' in operand or not operand:
+            return set()
+        start = int(offset or 0)
+        width = 4
+        if op == 'movem.l':
+            if not re.fullmatch(_REGS, operand):
+                return set()
+            # Un groupe peut couvrir plusieurs cases, même si son premier
+            # déplacement est extérieur à la case examinée.
+            width = 4 * len(_registers(operand))
+            if width == 4 and offset and (start in moved or start in candidates):
+                continue
+        elif op == 'move.b' and offset and start in candidates:
+            continue
+        candidates = {k for k in candidates if k+4 <= start or k >= start+width}
+    return candidates
+
 def spills(text):
     """Séparer les sauvegardes MOVEM.L que LLVM place à deux octets d'écart."""
     changes=[]
@@ -47,6 +100,8 @@ def spills(text):
         conflicts=[n for n in sizes if (n+2 in sizes or n+2 in occupied) and n not in others
                    and len(sizes[n])==2 and byte_end.get(n,-1)<first_spill[n]]
         if not conflicts:return code
+        keep = _mixed_slots_to_keep(code, conflicts, byte_end)
+        conflicts = [k for k in conflicts if k not in keep]
         n=int(m[1])
         require(not re.search(r'-\(%sp\)|\(%sp\)\+|^\s*(?:add|sub)a?\.[wl]\s+[^#].*,\s*%sp\s*$',code,re.M),"Pile dynamique non gérée")
         require(all(0<=k<n-2 for k in conflicts),"Emplacement de pile incompatible")
@@ -61,12 +116,7 @@ def spills(text):
         # un mot déplacé. Expliciter alors les accès avant la translation.
         def grouped(m):
             start=int(m['off'])
-            regs=[]
-            for g in m['regs'].split('/'):
-                if '-' in g:
-                    a,b=g.split('-')
-                    regs.extend(a[:2]+str(i) for i in range(int(a[2]),int(b[2])+1))
-                else:regs.append(g)
+            regs=_registers(m['regs'])
             if len(regs)<2 or not any(start+4*i in slots for i in range(len(regs))):return m[0]
             entries=[]
             for i,reg in enumerate(regs):
@@ -74,7 +124,7 @@ def spills(text):
                 if m.start('regs')<m.start('off'):args.reverse()
                 entries.append("    movem.l "+", ".join(args))
             return "\n".join(entries)
-        multi=r'(?P<regs>%[ad]\d(?:[/-]%[ad]\d)+)'
+        multi=rf'(?P<regs>{_REGS})'
         frame=r'\((?P<off>\d+),%sp\)'
         for args in (multi+r',\s*'+frame,frame+r',\s*'+multi):
             code=re.sub(r'^[ \t]*movem\.l[ \t]+'+args+r'[ \t]*$',grouped,code,flags=re.M)
