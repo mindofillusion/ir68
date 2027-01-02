@@ -80,3 +80,20 @@ Exécuter `python3 ccr_scc68.py` pour contrôler les motifs acceptés, refusés 
 Sur une construction intermédiaire, le 68000 sélectionnait 40 lignes de profondeur pour les concurrents en vue arrière solo, alors que le sol en utilisait 124. Une copie MOVE.L entre OR.W et BEQ écrasait Z après deux sauvegardes MOVEM.L. Le filtre reconnaît la sélection précise des constantes 40 et 124 et déplace la copie devant le test uniquement si ses registres sont indépendants. Cette spécialisation reste facultative. Elle ne s’applique pas aux autres constantes. Le code final du jeu ne nécessite pas cette réécriture avec le kit de référence.
 
 Le test autonome vérifie les alias des registres, les constantes, le saut et la stabilité d’un second passage. Pour valider le rendu du portage, comparer également une grille comportant des concurrents à plusieurs distances en solo et en écran partagé.
+
+## Conservation du résultat de Scc sur la pile · Lotus 0.8.35
+
+Dans une première compilation du décor, les objets disparaissaient malgré la place disponible dans la liste des sprites. LLVM 19 pouvait produire cette suite pour tester la capacité restante.
+
+~~~asm
+    sub.w   %d2, %d1
+    scc     %d1
+    move.b  %d1, (80,%sp)
+    bcs     .LBB70_3
+~~~
+
+Sur 68000, MOVE.B met C à zéro. Le test doit encore porter sur l’emprunt de SUB. L’octet sauvegardé par Scc vaut 0 ou 255. Son écriture fixe Z, qui permet de retrouver la décision. Le filtre conserve la sauvegarde et remplace ici BCS par BEQ. Quand le saut demande la même condition que Scc, il utilise BNE.
+
+Le motif exige quatre instructions contiguës, un SUB vers un registre de données, puis SCC ou SCS sur ce même registre, une sauvegarde de son octet sur la pile et un saut local BCC ou BCS. Il laisse les autres cas au compilateur. Les tests parcourent les deux valeurs de C et les quatre combinaisons de conditions. Ils couvrent également les mauvais registres, tailles et destinations et un second passage du filtre.
+
+Exécuter `python3 ccr_scc68.py` puis `python3 -m unittest test_tile_stream68` dans ce répertoire. Dans Lotus, la comparaison de la mémoire vidéo entre la compilation générique et la compilation optimisée complète les contrôles du filtre.

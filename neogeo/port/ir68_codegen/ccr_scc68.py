@@ -41,6 +41,15 @@ def preserve(text):
         if {m["src"], m["dst"]} & {m["a"], m["b"]}:
             return m[0]
         return m["copy"] + m["test"]
+    # LLVM 19 also spills the Scc result itself. MOVE.B clears carry,
+    # but sets Z precisely when Scc wrote zero. Preserve the spill and
+    # consume that Z before any other instruction can change the flags.
+    carry = re.compile(
+        r"^(?P<head>[ \t]+sub\.[bwl][ \t]+(?:%d[0-7]|#-?\d+),[ \t]*(?P<r>%d[0-7])\n"
+        r"[ \t]+s(?P<set>cc|cs)[ \t]+(?P=r)\n"
+        r"[ \t]+move\.b[ \t]+(?P=r),[ \t]*\(\d+,%sp\)\n[ \t]+)b(?P<br>cc|cs)"
+        r"(?=[ \t]+\.LBB\d+_\d+[ \t]*$)", re.M)
+    text = carry.sub(lambda m: m["head"] + ("bne" if m["br"] == m["set"] else "beq"), text)
     return camera.sub(reorder, text)
 
 
@@ -73,3 +82,20 @@ if __name__ == "__main__":
     unknown = depth.replace("#124", "#32")
     assert preserve(unknown) == unknown
     print("PASS projection depth")
+
+    # A store of the predicate itself always writes 0x00 or 0xff.
+    for setter in ("cc","cs"):
+        for branch in ("cc","cs"):
+            carry = (f"\tsub.w\t%d2, %d1\n\ts{setter}\t%d1\n"
+                     f"\tmove.b\t%d1, (80,%sp)\n\tb{branch}\t.LBB67_4\n")
+            repaired = preserve(carry)
+            assert repaired != carry and preserve(repaired) == repaired
+            for borrow in (0,1):
+                saved = 255 if borrow == int(setter=="cs") else 0
+                taken = (saved == 0) if "\tbeq\t" in repaired else (saved != 0)
+                assert taken == (borrow == int(branch=="cs"))
+            for before, after in (("move.b","move.w"),("%d1, (80","%d2, (80"),
+                                  ("(80,%sp)","(%a0)"),("sub.w","add.w")):
+                other=carry.replace(before,after)
+                assert preserve(other)==other
+    print("PASS spilled Scc carry predicates")
