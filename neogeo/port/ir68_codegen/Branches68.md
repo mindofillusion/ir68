@@ -64,3 +64,13 @@ flock -w 1800 "$HOME/neo-atelier-temp/.vgr-essais.lock" python3 -B -m unittest -
 ```
 
 Essais ciblés avec Python 3.13.5, llvmlite 0.44.0 et vasm 2.0f. La projection `emit_view(0x100000)` occupe 164 octets en assemblage historique et strict, identiques sur ce cas, et 156 en relax. Quatre passages de mot à court expliquent les huit octets. Le test du pilote associe un IR synthétique à une section ELF de réserve produite par vasm. Aucun gain de cycles ou de taille de cartouche n'est déduit de ces mesures.
+
+## Préserver les indicateurs du 68000 dans les séquences LLVM 19
+
+Le module [ccr_scc68.py](ccr_scc68.py) expose `preserve(asm)`. L’intégration est volontaire et réservée aux fonctions pour lesquelles on a vérifié le lien entre le calcul et le saut. L’appel se place après la préparation de l’assembleur et avant `assemble_prepared`. La compilation ordinaire des autres cartouches reste inchangée.
+
+Dans le rendu à deux pilotes de Lotus, la valeur 2 est soustraite du nombre de joueurs. SEQ matérialise le résultat et laisse les indicateurs intacts. Une copie MOVE vers un registre de données avant BEQ écrasait Z. Avec une hauteur de 112 non nulle, la branche choisissait systématiquement la hauteur de 224. Le filtre avance la copie indépendante avant la soustraction. Un stockage MOVEM optionnel reste sur place. Si les registres se recouvrent, le filtre laisse le code intact.
+
+Un second cas porte sur OR.B suivi de la sauvegarde d’un octet indépendant sur la pile avant le saut. Le filtre déplace la sauvegarde avant le calcul. Les deux règles gardent exactement les mêmes instructions. Elles ne s’appliquent pas à de l’assembleur arbitraire où la copie pourrait elle-même être le test voulu.
+
+Exécuter `python3 ccr_scc68.py` pour contrôler les motifs acceptés, refusés et l’idempotence. Une relecture générique et une optimisée peuvent partager une erreur de sélection de caméra. Vérifier également la hauteur du ciel et les coordonnées finales des sprites sur les deux pages vidéo. La 0.8.27 inclut ces contrôles dans `neo/bench/station27.py`.
