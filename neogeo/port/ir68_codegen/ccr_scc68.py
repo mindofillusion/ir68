@@ -23,8 +23,25 @@ def preserve(text):
         r"^(?P<test>[ \t]+or\.b[ \t]+%d[0-7],[ \t]*(?P<dst>%d[0-7])\n)"
         r"(?P<store>[ \t]+move\.b[ \t]+(?P<src>%d[0-7]),[ \t]*\(\d+,%sp\)\n)"
         r"(?=[ \t]+b(?:ne|eq)[ \t]+\.LBB\d+_\d+[ \t]*$)", re.M)
-    return spill.sub(lambda m: m[0] if m["dst"] == m["src"]
+    text = spill.sub(lambda m: m[0] if m["dst"] == m["src"]
                      else m["store"] + m["test"], text)
+
+    # A repeated camera predicate may have two non-flag-setting saves
+    # before the copy. Only move a register copy independent of the OR
+    # and both saves, and only in the known high/low projection select.
+    camera = re.compile(
+        r"^(?P<test>[ \t]+or\.w[ \t]+(?P<a>%d[0-7]),[ \t]*(?P<b>%d[0-7])\n"
+        r"[ \t]+movem\.l[ \t]+(?P=b),[ \t]*\(\d+,%sp\)\n"
+        r"[ \t]+movem\.l[ \t]+(?P=a),[ \t]*\(\d+,%sp\)\n)"
+        r"(?P<copy>[ \t]+move\.l[ \t]+(?P<src>%d[0-7]),[ \t]*(?P<dst>%d[0-7])\n)"
+        r"(?=[ \t]+beq[ \t]+(?P<hi>\.LBB\d+_\d+)\n"
+        r"[ \t]+moveq[ \t]+#40, (?P=a)\n[ \t]+bra[ \t]+\.LBB\d+_\d+\n"
+        r"(?P=hi):\n[ \t]+moveq[ \t]+#124, (?P=a)$)", re.M)
+    def reorder(m):
+        if {m["src"], m["dst"]} & {m["a"], m["b"]}:
+            return m[0]
+        return m["copy"] + m["test"]
+    return camera.sub(reorder, text)
 
 
 if __name__ == "__main__":
@@ -43,3 +60,16 @@ if __name__ == "__main__":
     alias = disjunction.replace("%d1","%d3")
     assert preserve(alias)==alias
     print("PASS Scc / MOVE / Bcc")
+    depth = ("\tor.w\t%d5, %d3\n\tmovem.l\t%d3, (104,%sp)\n"
+             "\tmovem.l\t%d5, (216,%sp)\n\tmove.l\t%d0, %d2\n"
+             "\tbeq\t.LBB45_4\n\tmoveq\t#40, %d5\n\tbra\t.LBB45_6\n"
+             ".LBB45_4:\n\tmoveq\t#124, %d5\n")
+    fixed = preserve(depth)
+    assert fixed.startswith("\tmove.l") and preserve(fixed) == fixed
+    for alias in ("%d3", "%d5"):
+        for reg in ("%d0", "%d2"):
+            overlap = depth.replace(reg, alias)
+            assert preserve(overlap) == overlap
+    unknown = depth.replace("#124", "#32")
+    assert preserve(unknown) == unknown
+    print("PASS projection depth")

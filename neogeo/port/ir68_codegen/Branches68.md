@@ -74,3 +74,9 @@ Dans le rendu à deux pilotes de Lotus, la valeur 2 est soustraite du nombre de 
 Un second cas porte sur OR.B suivi de la sauvegarde d’un octet indépendant sur la pile avant le saut. Le filtre déplace la sauvegarde avant le calcul. Les deux règles gardent exactement les mêmes instructions. Elles ne s’appliquent pas à de l’assembleur arbitraire où la copie pourrait elle-même être le test voulu.
 
 Exécuter `python3 ccr_scc68.py` pour contrôler les motifs acceptés, refusés et l’idempotence. Une relecture générique et une optimisée peuvent partager une erreur de sélection de caméra. Vérifier également la hauteur du ciel et les coordonnées finales des sprites sur les deux pages vidéo. La 0.8.27 inclut ces contrôles dans `neo/bench/station27.py`.
+
+## Sélection de la profondeur dans Lotus 0.8.28
+
+Sur une construction intermédiaire, le 68000 sélectionnait 40 lignes de profondeur pour les concurrents en vue arrière solo, alors que le sol en utilisait 124. Une copie MOVE.L entre OR.W et BEQ écrasait Z après deux sauvegardes MOVEM.L. Le filtre reconnaît la sélection précise des constantes 40 et 124 et déplace la copie devant le test uniquement si ses registres sont indépendants. Cette spécialisation reste facultative. Elle ne s’applique pas aux autres constantes. Le code final du jeu ne nécessite pas cette réécriture avec le kit de référence.
+
+Le test autonome vérifie les alias des registres, les constantes, le saut et la stabilité d’un second passage. Pour valider le rendu du portage, comparer également une grille comportant des concurrents à plusieurs distances en solo et en écran partagé.
