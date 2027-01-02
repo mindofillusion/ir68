@@ -48,3 +48,11 @@ Le [générateur de Lotus 0.8.24](https://github.com/mindofillusion/lotus-esprit
 4. Rejouer les mêmes commandes avec les deux ROM. Vérifier à chaque rafraîchissement l’état, la mémoire vidéo et les palettes. Mesurer séparément le coût total et le pire cas.
 
 Le [protocole complet et les résultats](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.24/neo/validation-0824.md) couvrent les 33 circuits en solo et en duo. Les mesures comparent l’ensemble des spécialisations locales de cette version, y compris les transferts de tuiles. Pour isoler une seule optimisation, conserver toutes les autres identiques dans les deux compilations.
+
+## Lotus 0.8.29 et le rendu sur deux pages
+
+Les [règles de préservation des indicateurs](Branches68.md) fournissent un filtre facultatif pour les séquences du MC68000 produites par LLVM 19. Le [générateur de Lotus](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.29/neo/codegen/race68.py) conserve une copie du filtre dans le projet pour pouvoir reconstruire la cartouche avec les kits précédents.
+
+Les spécialisations de la file des concurrents, du classement et des contacts restent liées aux structures de Lotus. Sur les [66 courses rapides](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.29/mesures/0829/specialisation.csv), l’ensemble des spécialisations locales réduit le total des cycles de 20,99 % par rapport à la compilation générique de cette version. Le pic passe de 257 560 à 190 158 cycles. Ces chiffres mesurent le jeu complet sous Musashi.
+
+Pour contrôler le rendu, vérifier aussi les limites de chaque vue. Lotus réserve 94 colonnes par pilote, dont 20 pour le capot ou les instruments. La 0.8.29 calcule le plafond de la file de voitures dans une fonction séparée. Le [test en duo](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.29/neo/test.py) lit la position du ciel de la seconde vue dans la mémoire vidéo après les 24 premiers rafraîchissements. Ce contrôle détecte un débordement même si les trajectoires restent identiques.
