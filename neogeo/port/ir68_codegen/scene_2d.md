@@ -56,3 +56,9 @@ Les [règles de préservation des indicateurs](Branches68.md) fournissent un fil
 Les spécialisations de la file des concurrents, du classement et des contacts restent liées aux structures de Lotus. Sur les [66 courses rapides](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.29/mesures/0829/specialisation.csv), l’ensemble des spécialisations locales réduit le total des cycles de 20,99 % par rapport à la compilation générique de cette version. Le pic passe de 257 560 à 190 158 cycles. Ces chiffres mesurent le jeu complet sous Musashi.
 
 Pour contrôler le rendu, vérifier aussi les limites de chaque vue. Lotus réserve 94 colonnes par pilote, dont 20 pour le capot ou les instruments. La 0.8.29 calcule le plafond de la file de voitures dans une fonction séparée. Le [test en duo](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.29/neo/test.py) lit la position du ciel de la seconde vue dans la mémoire vidéo après les 24 premiers rafraîchissements. Ce contrôle détecte un débordement même si les trajectoires restent identiques.
+
+## Lotus 0.8.35 et les décors en perspective
+
+Le [transfert de colonnes à pas variable](sprites68.md) permet de lire des colonnes de hauteurs différentes dans un atlas. Le [filtre des branchements](Branches68.md) traite aussi la sauvegarde sur la pile du résultat de Scc. Les cinq angles des arbres réutilisent le [module de sélection de vues](../ir68_2d/src/impostor.rs). Le dessin, les dimensions des obstacles et les règles de collision restent dans le jeu.
+
+Les [mesures de Lotus 0.8.35](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.35/neo/validation-0835.md) distinguent le coût du calcul sur 66 courses rapides et la cadence des 792 courses complètes. La réduction de 32,63 % du nombre de cycles sur les courses rapides inclut toutes les spécialisations du jeu.
