@@ -19,3 +19,13 @@ Tous les entiers sont en grand-boutiste. En-tête IRSP sur quatre octets, versio
 | .sprites.stats | Totaux avant découpage, après découpage et après dédoublonnage |
 
 Additionner dx et dy au point d’ancrage du jeu. Masquer les anciens emplacements en surplus lors du changement de pose. La limite de 96 sprites par ligne doit toujours être contrôlée pour l’ensemble de la scène. Les échecs de compilation sont bloquants. L’assembleur ou l’éditeur de liens ne doit jamais poursuivre sur des fichiers d’une compilation précédente.
+
+## Colonnes linéaires à pas variable
+
+Dans [tile_stream68.py](tile_stream68.py), `emit(4, "sky", stack_pitch=True)` transfère quatre tuiles par colonne. Le pas est fourni à l’appel. Une même routine peut donc lire une rangée de quatre tuiles dans une colonne source de sept, ou des colonnes contiguës.
+
+La convention vérifiée dans Lotus 0.8.30 utilise D0 pour la première tuile, D1 pour l’attribut, A0 pour la destination et le mot bas de A1 pour la largeur. Le pas en tuiles se trouve au déplacement 6 de la pile à l’entrée. La routine sauvegarde D2 à D4, puis lit le pas au déplacement 18. Elle soustrait une fois le nombre d’incréments internes. Après la dernière écriture de chaque colonne, une addition avance jusqu’à la colonne suivante. La largeur nulle quitte la routine avant la lecture du pas. Les mots de données et d’attribut restent séparés sur le bus vidéo.
+
+Le mode à pas variable est incompatible avec un pas constant, une table, une palette par rangée ou un attribut immédiat. Le générateur refuse les combinaisons ambiguës. Il incombe à l’appelant de vérifier la convention d’appel et de conserver les tuiles sur la même page. Lotus vérifie l’empreinte de la routine 68000 compilée. Une routine différente garde son code générique.
+
+Depuis ce répertoire, lancer `python3 -m unittest test_tile_stream68`. La comparaison des ROM générique et optimisée de Lotus vérifie ensuite les états de course, la mémoire vidéo et les palettes. En duo sur le circuit 7, le minimum observé pendant l’essai de station passe de 49 à 50 images distinctes par fenêtre glissante de 60 rafraîchissements MVS.
