@@ -33,3 +33,18 @@ Le rapport .ccr.json d’une scène reconnue expose scene_2d, checked, stack_off
 
 Sur SER5, commencer par le banc des sorties figées, puis soumettre au compilateur complet un module ne dépendant que de ir68_2d, son équivalent avec ir68_3d, et un module témoin sans dépendance graphique. Contrôler les rapports, les relocalisations puis les écritures VRAM en émulation. Examiner les extrémités X et le passage de la ligne physique 31 à 0. Mesurer la pile avec les interruptions et les appels imbriqués. Aucun seuil de cadence garanti par ces changements.
 
+## Spécialiser une scène dans le projet
+
+Le [générateur de Lotus 0.8.24](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.24/neo/codegen/race68.py) montre comment accélérer deux boucles après la compilation Rust. Les structures et les constantes propres au jeu restent dans son dépôt. Le profil commun conserve ainsi les mêmes conventions pour les autres projets.
+
+- Pour le déplacement des concurrents, le programme réutilise les adresses des deux voitures voisines et consulte une table de projection latérale. La formule générale prend le relais au-delà des limites de cette table.
+- Pour le dessin, un tri stable par insertion conserve l’ordre relatif des voitures à profondeur égale. Le tri intervient sur la liste de rendu et laisse les positions de simulation intactes.
+
+### Contrôler une spécialisation
+
+1. Conserver la fonction Rust et l’objet brut. Vérifier l’empreinte de la fonction compilée après normalisation des seuls noms d’étiquettes locales. En cas d’écart, utiliser le code générique de cette fonction.
+2. Résoudre les symboles depuis la compilation courante. Vérifier les accès mémoire, les registres et les indicateurs du 68000 avant de remplacer l’objet.
+3. Construire deux copies du même projet avec le même kit. Dans Lotus, la variable `IR68_GENERIC=1` désactive les spécialisations locales. Ce commutateur appartient au projet.
+4. Rejouer les mêmes commandes avec les deux ROM. Vérifier à chaque rafraîchissement l’état, la mémoire vidéo et les palettes. Mesurer séparément le coût total et le pire cas.
+
+Le [protocole complet et les résultats](https://github.com/mindofillusion/lotus-esprit-neogeo/blob/v0.8.24/neo/validation-0824.md) couvrent les 33 circuits en solo et en duo. Les mesures comparent l’ensemble des spécialisations locales de cette version, y compris les transferts de tuiles. Pour isoler une seule optimisation, conserver toutes les autres identiques dans les deux compilations.
